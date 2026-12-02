@@ -441,9 +441,11 @@ if (typeof document !== 'undefined' && window.RawFit) (function () {
     if (!s) return;
     if (t === '' || !isFinite(Number(t))) {
       setField('dvdth', '', false); setField('dvRel', '', false);
+      $('dvdth').placeholder = '위 검광자 칸에 θ₀를 넣으면 자동 입력';
       box.innerHTML = msg('S1: 작동각 θ₀ 필요 (전압 sweep을 잴 때의 검광자 각도). 추측해서 채우지 않습니다.', 'bad');
       drawA(); return;
     }
+    $('dvdth').placeholder = '';
     const nm = F.normFromSine(s, Number(t));
     setField('dvdth', Number(nm.dvdth.toPrecision(8)), true); setField('dvRel', Number((nm.rel * 100).toPrecision(5)), true);
     box.innerHTML = `<div class="stats"><div><small>|dV/dθ|θ₀</small><b>${fmt(nm.dvdth)} V/rad</b></div><div><small>최대 기울기</small><b>${fmt(nm.smax)} V/rad</b></div><div><small>오차 (dA/A)</small><b>${fmt(nm.rel * 100, 3)}%</b></div></div>` +
