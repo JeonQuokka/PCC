@@ -78,6 +78,18 @@
     return flags;
   }
 
+  // R_EO_signed_Vrms 열(측정 프로그램이 위상 보정해 부호를 붙인 EO 신호)을 원점 통과 직선으로 피팅.
+  // fitSweep의 S 피팅과 같은 식(slope = ΣVy/ΣV², se, R², SNR)을 그대로 씀.
+  function fitOrigin(V, Y) {
+    const N = V.length; let svy = 0, svv = 0;
+    for (let i = 0; i < N; i++) { svy += V[i] * Y[i]; svv += V[i] * V[i]; }
+    const slope = svy / svv, res = Y.map((y, i) => y - slope * V[i]);
+    const rss = res.reduce((s, r) => s + r * r, 0), mY = mean(Y);
+    const R2 = 1 - rss / Y.reduce((s, y) => s + (y - mY) ** 2, 0);
+    const sig = sd1(res);
+    return {V, Y, res, slope, se: Math.sqrt(rss / (N - 1) / svv), R2, N, sigma: sig, SNR: slope * Math.max(...V) / sig};
+  }
+
   function fitSweep(d) {
     const V = d.recs.map(o => o.V), X = d.recs.map(o => o.X), Y = d.recs.map(o => o.Y), N = V.length;
     if (N < 3) throw new Error(`S1: 유효 점 ${N}개로는 피팅할 수 없음`);
@@ -109,14 +121,15 @@
     const tq = c2 / Math.sqrt(rq / (N - 2) * a11 / det), bend = c2 * Vmax / c1;
     if (Math.abs(tq) > 3 && Math.abs(bend) > 0.05)
       flags.push(`S-V가 직선이 아님: 2차 항 ${bend >= 0 ? '+' : ''}${(bend * 100).toFixed(0)}% (t=${tq.toFixed(1)}) → 발열·포화·Kerr 의심`);
-    let matSlope = null;
+    let matSlope = null, mat = null;
     if (d.hasMat) {
       const ok = d.recs.filter(o => isFinite(o.Rmat)); let a = 0, b = 0;
       for (const o of ok) { a += o.V * o.Rmat; b += o.V * o.V; }
       if (ok.length) matSlope = a / b;
+      if (ok.length >= 3) mat = fitOrigin(ok.map(o => o.V), ok.map(o => o.Rmat));
     }
     return {V, S, Q, res, slope, se, R2, N, sigma: sig, SNR, phi: Math.atan2(u[1], u[0]) * 180 / Math.PI,
-      Vdc: d.has('Vdc') ? mean(d.recs.map(o => o.Vdc)) : null, flags, matSlope};
+      Vdc: d.has('Vdc') ? mean(d.recs.map(o => o.Vdc)) : null, flags, matSlope, mat};
   }
 
   // ---------- 검광자 sweep ----------
