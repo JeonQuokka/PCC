@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포켈스 측정 원리</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" defer></script>
+<style>
+/* Layout: one reading column; the beam path is the spine, each optic is a chapter along it. */
+:root{
+  --bg:#f6f6f3; --card:#ffffff; --fg:#1c1d1f; --muted:#5b5d58; --line:#dcdcd5;
+  --accent:#1f5fae; --accent-soft:#e7eef8; --beam:#d1242f; --beam-soft:#fbe9ea;
+  --ink-panel:#14233a; --ink-panel-fg:#eef2f8; --plate:#ffffff;
+  --table:#17202c; --table-hole:#2a3646; --table-fg:#e9edf3; --table-muted:#b4bfcd; --plate-dim:none;
+  --f-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141517; --card:#1d1f22; --fg:#ebece8; --muted:#a2a49d; --line:#34373b;
+  --accent:#86b4ef; --accent-soft:#1d2a3b; --beam:#ff6b6b; --beam-soft:#3a1f22;
+  --ink-panel:#0e1726; --ink-panel-fg:#e4eaf3; --plate:#f3f3ef; --table:#0d131b; --table-hole:#212b38; --plate-dim:brightness(.86); color-scheme:dark}}
+@media (prefers-contrast:more){:root{--muted:#3f413d;--line:#8d8f88;--table-muted:#dfe5ec}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#d3d5ce;--line:#6c7078}}
+:root[data-theme="dark"]{
+  --bg:#141517; --card:#1d1f22; --fg:#ebece8; --muted:#a2a49d; --line:#34373b;
+  --accent:#86b4ef; --accent-soft:#1d2a3b; --beam:#ff6b6b; --beam-soft:#3a1f22;
+  --ink-panel:#0e1726; --ink-panel-fg:#e4eaf3; --plate:#f3f3ef; --table:#0d131b; --table-hole:#212b38; --plate-dim:brightness(.86); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--f-text);word-break:keep-all}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--table)}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* site nav shared with the calculator */
+.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--table);color:var(--table-fg);border-bottom:1px solid var(--table-hole)}
+.site .wrap{display:flex;align-items:center;gap:12px;padding-block:6px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-weight:700;margin-right:auto}
+.brand small{font-family:var(--f-mono);font-weight:400;color:var(--table-muted);margin-left:8px;font-size:.8125rem}
+.tabs{display:flex;gap:4px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;color:var(--table-fg);text-decoration:none;font-size:.9375rem;font-weight:500}
+.tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
+.tabs a:not([aria-current]):hover{background:var(--table-hole)}
+.site a:focus-visible{outline-color:var(--table-fg)}
+@media (max-width:760px){.site .wrap{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 12px}}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+h1,h2,h3{text-wrap:balance;line-height:1.3}
+h1{font-size:clamp(1.7rem,4vw,2.3rem);margin:0 0 12px;font-weight:700}
+h2{font-size:1.45rem;margin:0 0 6px}
+h3{font-size:1.1rem;margin:0 0 8px}
+p{margin:0 0 12px;max-width:66ch}
+.eyebrow{font-family:var(--f-mono);font-size:.8125rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.lede{color:var(--muted);font-size:1.05rem}
+
+/* hero */
+.hero{padding-block:36px 28px}
+.hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center}
+.hero-grid>*{min-width:0}
+.numbers{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.num{flex:1 1 140px;background:var(--ink-panel);color:var(--ink-panel-fg);border-radius:10px;padding:12px 16px}
+.num b{display:block;font-family:var(--f-mono);font-size:1.5rem;font-weight:500}
+.num span{font-size:.85rem;opacity:.8}
+.pockels{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.pockels .eq{font-size:1.25rem}
+.pockels dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:10px 0 0;font-size:.92rem}
+.pockels dt{font-family:var(--f-mono);color:var(--fg);font-weight:600}
+.pockels dd{margin:0;color:var(--muted)}
+
+section.block{padding-block:36px;border-top:1px solid var(--line)}
+figure{margin:18px 0}
+figure img{display:block;width:100%;height:auto;border-radius:10px}
+figure.plate img{background:var(--plate);padding:10px;filter:var(--plate-dim)}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>*{min-width:0}
+
+/* components list */
+.parts{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.parts li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.parts b{display:block}
+.parts span{color:var(--muted)}
+.note{background:var(--accent-soft);border-radius:10px;padding:12px 16px;font-size:.95rem}
+
+/* beam path */
+.beam-scroll{overflow-x:auto;margin:18px 0 6px}
+.beam{display:block;min-width:640px;width:100%;height:auto}
+.beam .ray{stroke:var(--beam);stroke-width:3}
+.beam .optic{fill:var(--card);stroke:var(--fg);stroke-width:1.5}
+.beam .lbl{fill:var(--fg);font:600 15px var(--f-text)}
+.beam .sub{fill:var(--muted);font:12px var(--f-mono)}
+.beam .no{fill:var(--beam);font:700 15px var(--f-mono)}
+.beam a:hover .optic,.beam a:focus .optic{fill:var(--beam-soft);stroke:var(--beam)}
+
+.step{display:grid;grid-template-columns:56px 1fr;gap:16px;padding-block:24px;border-top:1px dashed var(--line)}
+.step:first-of-type{border-top:0}
+.step>div{min-width:0}
+.badge{width:44px;height:44px;border-radius:50%;border:2px solid var(--beam);color:var(--beam);display:grid;place-items:center;font:700 1.05rem var(--f-mono)}
+.where{font-family:var(--f-mono);font-size:.8125rem;color:var(--muted);margin:0 0 4px}
+.math{overflow-x:auto;overflow-y:hidden;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin:10px 0 12px}
+.math mjx-container[display="true"]{margin:.6em 0!important}
+details{margin:8px 0 0}
+summary{cursor:pointer;color:var(--accent);font-weight:500;min-height:44px;display:flex;align-items:center}
+.key{border-left:3px solid var(--beam);padding:2px 0 2px 12px;margin:10px 0}
+
+/* five stages */
+.stages{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;counter-reset:s}
+.stages li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.875rem;line-height:1.5}
+.stages a{color:var(--fg);text-decoration:none;display:block}
+.stages b{display:block;font-size:.95rem;margin-bottom:4px}
+.stages .k{font-family:var(--f-mono);font-size:.8125rem;color:var(--muted)}
+.final{background:var(--ink-panel);color:var(--ink-panel-fg);border-radius:12px;padding:16px 20px;margin:16px 0}
+.final .eyebrow{color:var(--ink-panel-fg);opacity:.75}
+.final .math{background:transparent;border:0;padding:0;margin:4px 0;color:var(--ink-panel-fg)}
+.vars{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+.vars td{border-top:1px solid color-mix(in srgb,var(--ink-panel-fg) 20%,transparent);padding:6px 4px;vertical-align:top}
+.vars td:first-child{font-family:var(--f-mono);width:30%}
+.substep{padding-block:22px;border-top:1px dashed var(--line)}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.terms>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.9rem}
+.terms>div.hit{border-color:var(--beam);background:var(--beam-soft)}
+.terms b{display:block}
+
+/* interactive */
+.play{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0}
+.play canvas{display:block;width:100%;height:auto;max-width:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:10px;font-size:.9rem}
+.ctl label{display:flex;align-items:center;gap:8px;flex:1 1 240px}
+.ctl input[type=range]{flex:1;accent-color:var(--beam)}
+.readout{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.88rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.8125rem;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}
+
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--accent-soft);border-radius:12px;padding:18px 20px;margin:28px 0 8px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--card);text-decoration:none;padding:0 18px;border-radius:10px;font-weight:600}
+footer{color:var(--muted);font-size:.85rem;padding-block:20px 40px}
+
+@media (max-width:760px){
+  .hero-grid,.two{grid-template-columns:1fr}
+  .parts{grid-template-columns:1fr 1fr}
+  .stages{grid-template-columns:1fr 1fr}
+  .terms{grid-template-columns:1fr}
+  .step{grid-template-columns:1fr;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+[id]{scroll-margin-top:70px}
+</style>
+
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html" style="color:inherit;text-decoration:none">Pockels r<sub>eff</sub><small>Sénarmont · 633 nm</small></a>
+    <nav class="tabs" aria-label="페이지">
+      <a href="index.html">홈</a>
+      <a href="principle.html" aria-current="page">측정 원리</a>
+      <a href="calc.html">r<sub>eff</sub> 계산</a>
+    </nav>
+    <div class="acct" id="acct"></div>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div class="hero-grid">
+    <div>
+      <p class="eyebrow">Measurement principle</p>
+      <h1>보이지 않는 굴절률 변화를 세기 신호로 읽어내는 법</h1>
+      <p class="lede">전압으로 생기는 굴절률 변화 Δn은 10<sup>−8</sup> 수준이고, 박막을 지나며 쌓이는 위상차도 수 μrad에 그칩니다. 둘 다 직접 잴 수 없어서, Sénarmont 광학계와 Lock-in 증폭기로 위상차를 세기의 미세한 떨림으로 바꿔 측정합니다.</p>
+      <div class="numbers">
+        <div class="num"><b>~10⁻⁸</b><span>굴절률 변화 Δn</span></div>
+        <div class="num"><b>~μrad</b><span>누적 위상차</span></div>
+      </div>
+    </div>
+    <div class="pockels">
+      <p class="eyebrow">Pockels effect</p>
+      <div class="eq">\[\Delta n = -\tfrac{1}{2}\,n^{3}\,r\,E\]</div>
+      <dl>
+        <dt>r</dt><dd>Pockels 계수</dd>
+        <dt>n</dt><dd>굴절률</dd>
+        <dt>E</dt><dd>인가 전기장</dd>
+      </dl>
+      <p style="margin:10px 0 0;font-size:.88rem;color:var(--muted)">전기장 E 인가 → Pockels 효과 → Δn → 위상 지연</p>
+    </div>
+  </div>
+</div>
+
+<section class="block" id="setup">
+  <div class="wrap">
+    <p class="eyebrow">Optical setup</p>
+    <h2>Sénarmont 광학계 구성</h2>
+    <p>He-Ne 레이저에서 나온 빛이 여섯 개의 소자를 차례로 지납니다. 시편에는 AC 전압을 걸고, 같은 신호를 Lock-in 증폭기의 기준 입력으로 넣습니다. 광검출기 출력은 Lock-in의 신호 입력으로 들어가 구동 주파수 ω 성분의 진폭만 골라냅니다.</p>
+    <figure><img src="img/setup-render.jpg" alt="Laser, polarizer, BTO thin film, QWP, analyzer, photodetector, lock-in amplifier and laptop arranged on one beam line" loading="lazy" width="1400" height="788"><figcaption>Sénarmont 측정계 구성도 (MATLAB 자동 측정 포함)</figcaption></figure>
+    <ul class="parts">
+      <li><b>① He-Ne Laser</b><span>λ = 632.8 nm 광원</span></li>
+      <li><b>② Polarizer (P)</b><span>45° 설정, x·y 성분 균등 분할</span></li>
+      <li><b>③ Sample</b><span>AC 전압 인가, 위상차 Γ 발생</span></li>
+      <li><b>④ QWP (λ/4)</b><span>선편광 ↔ 원편광 변환</span></li>
+      <li><b>⑤ Analyzer (A)</b><span>θ 방향 투영, 각도 스캔</span></li>
+      <li><b>⑥ Photodetector</b><span>세기만 측정, Lock-in으로 추출</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="block" id="path">
+  <div class="wrap">
+    <p class="eyebrow">Following the beam · Jones calculus</p>
+    <h2>빛을 따라가며 편광 상태 계산하기</h2>
+    <p>각 소자를 지난 직후의 빛을 Jones 벡터로 적습니다. 소자 그림을 누르면 해당 단계로 이동합니다.</p>
+    <div class="beam-scroll">
+      <svg class="beam" viewBox="0 0 960 150" role="img" aria-label="Beam path with six stations">
+        <line class="ray" x1="40" y1="62" x2="900" y2="62"/>
+        <a href="#s1"><rect class="optic" x="30" y="40" width="70" height="44" rx="6"/><text class="no" x="65" y="25" text-anchor="middle">①</text><text class="lbl" x="65" y="112" text-anchor="middle">Laser</text><text class="sub" x="65" y="130" text-anchor="middle">632.8 nm</text></a>
+        <a href="#s2"><ellipse class="optic" cx="220" cy="62" rx="10" ry="30"/><text class="no" x="220" y="25" text-anchor="middle">②</text><text class="lbl" x="220" y="112" text-anchor="middle">Polarizer</text><text class="sub" x="220" y="130" text-anchor="middle">45°</text></a>
+        <a href="#s3"><rect class="optic" x="372" y="30" width="16" height="64" rx="2"/><text class="no" x="380" y="25" text-anchor="middle">③</text><text class="lbl" x="380" y="112" text-anchor="middle">Sample</text><text class="sub" x="380" y="130" text-anchor="middle">V(t) → Γ</text></a>
+        <a href="#s4"><ellipse class="optic" cx="540" cy="62" rx="10" ry="30"/><text class="no" x="540" y="25" text-anchor="middle">④</text><text class="lbl" x="540" y="112" text-anchor="middle">QWP</text><text class="sub" x="540" y="130" text-anchor="middle">λ/4</text></a>
+        <a href="#s5"><ellipse class="optic" cx="700" cy="62" rx="10" ry="30"/><text class="no" x="700" y="25" text-anchor="middle">⑤</text><text class="lbl" x="700" y="112" text-anchor="middle">Analyzer</text><text class="sub" x="700" y="130" text-anchor="middle">θ</text></a>
+        <a href="#s6"><rect class="optic" x="860" y="42" width="56" height="40" rx="8"/><text class="no" x="888" y="25" text-anchor="middle">⑥</text><text class="lbl" x="888" y="112" text-anchor="middle">Detector</text><text class="sub" x="888" y="130" text-anchor="middle">→ Lock-in</text></a>
+      </svg>
+    </div>
+
+    <article class="step" id="s1">
+      <div class="badge">①</div>
+      <div>
+        <p class="where">He-Ne Laser 직후 · 입사광</p>
+        <h3>입사광의 표현과 Jones 형식</h3>
+        <p>빛이 z축으로 진행하면 전기장은 xy평면에서만 진동하고, 두 성분으로 나눠 쓸 수 있습니다.</p>
+        <div class="math">\[\vec E(t)=E_{0x}\cos(kz-\omega t+\varphi_x)\,\hat x+E_{0y}\cos(kz-\omega t+\varphi_y)\,\hat y=\mathrm{Re}\!\left[\vec J\,e^{i(kz-\omega t)}\right],\quad \vec J=\begin{pmatrix}E_{0x}e^{i\varphi_x}\\E_{0y}e^{i\varphi_y}\end{pmatrix}\]</div>
+        <p>광학 소자는 \(e^{i(kz-\omega t)}\) 부분은 건드리지 못하고 진폭과 위상 배분인 \(\vec J\)만 바꿉니다. 그래서 각 소자는 입력 편광을 출력 편광으로 바꾸는 2×2 행렬로 표현되고, 이후 공통 인자 \(e^{i(kz-\omega t)}\)는 생략합니다.</p>
+      </div>
+    </article>
+
+    <article class="step" id="s2">
+      <div class="badge">②</div>
+      <div>
+        <p class="where">Polarizer 직후 · 45° 편광기</p>
+        <h3>두 성분을 같은 진폭, 같은 위상으로</h3>
+        <div class="math">\[J_{pol}=\frac12\begin{pmatrix}1&1\\1&1\end{pmatrix},\qquad \vec E_1=\frac{E_0}{\sqrt2}\begin{pmatrix}1\\1\end{pmatrix}\]</div>
+        <p class="key">두 성분을 완전히 대칭으로 맞춰 두는 것이 Sénarmont 측정의 출발점입니다. 이후 두 성분의 차이는 시편에서 생기는 위상차뿐이므로, 그 차이를 추적하면 전압에 의한 복굴절만 분리할 수 있습니다.</p>
+      </div>
+    </article>
+
+    <article class="step" id="s3">
+      <div class="badge">③</div>
+      <div>
+        <p class="where">Sample 직후 · BTO / KTN film</p>
+        <h3>AC 전압이 두 성분 사이에 위상차 Γ를 만든다</h3>
+        <div class="math">\[\Gamma=\Gamma_0+\delta\Gamma=\Gamma_0+\frac{\pi n^{3} r_{eff}\, d}{\lambda\, g}\,V(t)\]</div>
+        <p>Γ<sub>0</sub>는 정적 복굴절, δΓ는 전압으로 생기는 복굴절입니다.</p>
+        <div class="math">\[J_{BTO}=\begin{pmatrix}1&0\\0&e^{i\Gamma}\end{pmatrix},\qquad \vec E_2=\frac{E_0}{\sqrt2}\begin{pmatrix}1\\e^{i\Gamma}\end{pmatrix}\]</div>
+        <p>다음 소자인 QWP의 축(±45°)을 기준으로 다시 쓰면 계산이 쉬워집니다.</p>
+        <div class="math">\[\hat e_{fast}=\hat e_{45^\circ}=\frac{1}{\sqrt2}\begin{pmatrix}1\\1\end{pmatrix},\qquad \hat e_{slow}=\hat e_{-45^\circ}=\frac{1}{\sqrt2}\begin{pmatrix}1\\-1\end{pmatrix}\]</div>
+        <details>
+          <summary>±45° 기저로의 전개 펼치기</summary>
+          <div class="math">\[c_+=\hat e_{45^\circ}\cdot\vec E_2=\frac{E_0}{2}\left(1+e^{i\Gamma}\right)=\frac{E_0}{2}e^{i\Gamma/2}\left(e^{-i\Gamma/2}+e^{i\Gamma/2}\right)=E_0\,e^{i\Gamma/2}\cos\frac{\Gamma}{2}\]</div>
+          <div class="math">\[c_-=\hat e_{-45^\circ}\cdot\vec E_2=\frac{E_0}{2}\left(1-e^{i\Gamma}\right)=\frac{E_0}{2}e^{i\Gamma/2}\left(e^{-i\Gamma/2}-e^{i\Gamma/2}\right)=E_0\left(-i\,e^{i\Gamma/2}\sin\frac{\Gamma}{2}\right)\]</div>
+          <div class="math">\[\vec E_2=E_0\,e^{i\Gamma/2}\left[\cos\frac{\Gamma}{2}\,\hat e_{fast}+e^{-i\pi/2}\sin\frac{\Gamma}{2}\,\hat e_{slow}\right]\]</div>
+          <p>빠른 축 성분과 느린 축 성분이 정확히 −90°의 위상차를 갖는 형태로 정리됩니다.</p>
+        </details>
+      </div>
+    </article>
+
+    <article class="step" id="s4">
+      <div class="badge">④</div>
+      <div>
+        <p class="where">QWP 직후 · Quarter wave plate</p>
+        <h3>90° 위상차를 보상해 다시 선편광으로</h3>
+        <p>QWP는 두 성분에 λ/4만큼의 위상차를 주어 선편광과 원편광을 서로 바꿉니다. 여기서는 빠른 성분과 느린 성분 사이의 90° 차이를 보상해 위상차를 0으로 만듭니다.</p>
+        <div class="math">\[J_{QWP}=\frac12\begin{pmatrix}1+i&1-i\\1-i&1+i\end{pmatrix},\qquad 1\pm i=\sqrt2\,e^{\pm i\pi/4},\qquad \vec E_3=J_{QWP}\vec E_2\]</div>
+        <div class="math">\[E_{3,x}=\frac{E_0}{2\sqrt2}\left[(1+i)+(1-i)e^{i\Gamma}\right]=E_0e^{i\Gamma/2}\cos\!\left(\frac{\pi}{4}-\frac{\Gamma}{2}\right),\qquad E_{3,y}=E_0e^{i\Gamma/2}\sin\!\left(\frac{\pi}{4}-\frac{\Gamma}{2}\right)\]</div>
+        <div class="math">\[\vec E_3=E_0\,e^{i\Gamma/2}\begin{pmatrix}\cos\varphi\\\sin\varphi\end{pmatrix},\qquad \varphi=\frac{\pi}{4}-\frac{\Gamma}{2}\]</div>
+        <p class="key">결과는 방향이 φ인 선편광입니다. 시편의 위상차 Γ가 편광 방향의 회전(−Γ/2)으로 바뀌었습니다.</p>
+      </div>
+    </article>
+
+    <article class="step" id="s5">
+      <div class="badge">⑤</div>
+      <div>
+        <p class="where">Analyzer 직후 · 검광자 각도 θ</p>
+        <h3>θ 방향으로 투영</h3>
+        <div class="math">\[J_{an}(\theta)=\begin{pmatrix}\cos^2\theta&\sin\theta\cos\theta\\\sin\theta\cos\theta&\sin^2\theta\end{pmatrix},\qquad \vec E_4=J_{an}(\theta)\vec E_3=E_0\,e^{i\Gamma/2}\cos(\theta-\varphi)\begin{pmatrix}\cos\theta\\\sin\theta\end{pmatrix}\]</div>
+        <p>통과한 전기장의 크기는 θ와 φ의 차이, 즉 \(\cos(\theta-\varphi)\)로 정해집니다.</p>
+      </div>
+    </article>
+
+    <article class="step" id="s6">
+      <div class="badge">⑥</div>
+      <div>
+        <p class="where">Photodetector · Lock-in signal in</p>
+        <h3>검출기는 세기만 잰다</h3>
+        <div class="math">\[V_{PD}=V_{max}\cos^2(\theta-\varphi)=V_{max}\cos^2\!\left(\theta-\frac{\pi}{4}+\frac{\Gamma}{2}\right),\qquad \Gamma=\Gamma_0+\delta\Gamma\sin\omega t\]</div>
+        <p class="key">위상 정보가 없으므로 측정값에서 δΓ를 바로 얻을 수 없습니다. 검광자 각도 스캔과 전압 스윕 + Lock-in 측정을 결합해 우회적으로 구합니다.</p>
+
+        <div class="play" id="playground">
+          <p style="margin:0 0 6px"><b>직접 움직여 보기</b> <span class="tag">개념 설명용 계산, 측정값 아님</span></p>
+          <canvas id="cv" width="820" height="300" aria-label="V_PD over V_max versus analyzer angle"></canvas>
+          <div class="ctl">
+            <label for="th">θ <input type="range" id="th" min="0" max="180" step="1" value="30"></label>
+            <label for="g0">Γ₀ <input type="range" id="g0" min="-90" max="90" step="1" value="0"></label>
+          </div>
+          <p class="readout" id="ro"></p>
+          <p style="margin:0;font-size:.9rem;color:var(--muted)">같은 δΓ라도 곡선의 기울기가 가장 큰 θ(변곡점)에서 V<sub>PD</sub>가 가장 크게 흔들립니다. 이 점이 최적 동작점 θ<sub>op</sub>입니다.</p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="extract">
+  <div class="wrap">
+    <p class="eyebrow">From δΓ to r<sub>eff</sub></p>
+    <h2>δΓ 추출과 Pockels 계수 산출, 5단계</h2>
+    <p>세기만 재는 검출기에서 미세 복굴절 δΓ를 떼어내기 위해 다섯 단계를 거칩니다. 마지막에는 유효 Pockels 계수 r<sub>eff</sub>와 그 오차율까지 구합니다.</p>
+    <ol class="stages">
+      <li><a href="#e1"><span class="k">STEP 1</span><b>Taylor 전개</b>ω 성분에 δΓ 정보가 실려 있음을 확인</a></li>
+      <li><a href="#e2"><span class="k">STEP 2</span><b>검광자 각도 스캔</b>15° 간격으로 ∂V<sub>PD</sub>/∂Γ 실측</a></li>
+      <li><a href="#e3"><span class="k">STEP 3</span><b>Lock-in 신호 분리</b>ω 성분 진폭만 추출</a></li>
+      <li><a href="#e4"><span class="k">STEP 4</span><b>Voltage sweep</b>R–V 기울기에서 r<sub>eff</sub></a></li>
+      <li><a href="#e5"><span class="k">STEP 5</span><b>오차율</b>dR/dV와 S<sub>θ</sub> 오차 결합</a></li>
+    </ol>
+
+    <div class="final">
+      <p class="eyebrow">최종 산출식</p>
+      <div class="math">\[r_{eff}=\frac{\lambda\, g}{\pi n^{3} d}\cdot\frac{2}{S_\theta}\cdot\frac{dR}{dV}\]</div>
+      <table class="vars">
+        <tr><td>λ</td><td>파장 632.8 nm</td></tr>
+        <tr><td>g</td><td>전극 간격</td></tr>
+        <tr><td>d</td><td>두께 (광경로)</td></tr>
+        <tr><td>n</td><td>굴절률</td></tr>
+        <tr><td>S<sub>θ</sub></td><td>각도 스캔에서 얻은 최적 동작점 기울기 dV<sub>PD</sub>/dθ</td></tr>
+        <tr><td>dR/dV</td><td>Lock-in 출력 R의 구동 전압에 대한 기울기</td></tr>
+      </table>
+    </div>
+
+    <div class="substep" id="e1">
+      <p class="where">STEP 1</p>
+      <h3>δΓ의 Taylor 전개</h3>
+      <div class="math">\[V_{PD}(t)=V_{PD}(\Gamma_0)+\left.\frac{\partial V_{PD}}{\partial\Gamma}\right|_{\Gamma_0}\delta\Gamma\sin\omega t+\frac12\left.\frac{\partial^2 V_{PD}}{\partial\Gamma^2}\right|_{\Gamma_0}\delta\Gamma^2\sin^2\omega t+\cdots\]</div>
+      <div class="terms">
+        <div><b>첫째 항 · DC</b>δΓ 정보가 없는 배경 신호</div>
+        <div class="hit"><b>둘째 항 · ω 성분</b>이 항의 진폭에 δΓ가 실려 있음. Lock-in으로 이것만 뽑는 것이 목표</div>
+        <div><b>셋째 항 이상</b>변곡점(quadrature point)에서 2차 미분이 0이라 자연히 사라짐</div>
+      </div>
+    </div>
+
+    <div class="substep" id="e2">
+      <p class="where">STEP 2</p>
+      <h3>검광자 각도 스캔</h3>
+      <p>검광자를 15°씩 돌리며 V<sub>PD</sub>를 재고 사인 함수로 피팅해, ∂V<sub>PD</sub>/∂Γ를 실측으로 확보합니다. V<sub>PD</sub>는 θ + Γ/2의 함수이므로 Γ에 대한 미분은 θ에 대한 미분의 절반입니다.</p>
+      <div class="two">
+        <figure class="plate"><img src="img/angle-scan-fit.jpg" alt="V_PD versus analyzer angle from 0 to 360 degrees with sine fit" loading="lazy" width="1230" height="640"><figcaption>Analyzer angle에 따른 V<sub>PD</sub>와 Sine fit 예시</figcaption></figure>
+        <div style="min-width:0">
+          <div class="math">\[\left|\frac{\partial V_{PD}}{\partial\Gamma}\right|=\frac12\left|\frac{dV_{PD}}{d\theta}\right|_{\theta_{op}}\equiv\frac{S_\theta}{2}\]</div>
+          <div class="math">\[S_\theta=\left.\frac{dV_{PD}}{d\theta}\right|_{\theta_{op}}=\frac{A\pi}{w}\cos\!\left(\frac{\pi(\theta_{op}-x_c)}{w}\right)\]</div>
+          <p style="font-size:.9rem;color:var(--muted)">A, w, x<sub>c</sub>는 사인 피팅 \(y=y_0+A\sin\!\big(\pi(x-x_c)/w\big)\)의 매개변수입니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="substep" id="e3">
+      <p class="where">STEP 3</p>
+      <h3>Lock-in 증폭기로 ω 성분만 분리</h3>
+      <p>Lock-in은 입력 신호에 기준 신호 \(\sin(\omega t+\varphi_{ref})\)를 곱한 뒤 저역 필터로 시간 평균합니다. μV 크기의 떨림을 DC 배경과 잡음에서 떼어내는 단계입니다.</p>
+      <div class="math">\[\langle f(t)\rangle=\frac1T\int_0^T f(t)\,dt,\qquad \langle\sin\omega t\cdot DC\rangle=0,\quad\langle\sin\omega t\cdot\cos2\omega t\rangle=0,\quad\langle\sin\omega t\cdot\sin\omega t\rangle=\tfrac12\]</div>
+      <p>직교성 때문에 ω 성분의 진폭만 남고, Lock-in은 다음 값을 출력합니다.</p>
+      <div class="math">\[R=\frac{S_\theta}{2}\,\delta\Gamma\]</div>
+    </div>
+
+    <div class="substep" id="e4">
+      <p class="where">STEP 4</p>
+      <h3>Voltage sweep과 r<sub>eff</sub></h3>
+      <p>Pockels 효과 때문에 δΓ는 구동 전압에 비례합니다. 전압을 바꿔 가며 R을 재면 그 기울기 dR/dV에서 r<sub>eff</sub>가 나옵니다.</p>
+      <div class="two">
+        <div style="min-width:0">
+          <div class="math">\[\delta\Gamma=k\,V_{drive},\qquad k\equiv\frac{\pi n^{3} r_{eff}\, d}{\lambda g}\]</div>
+          <div class="math">\[R(V_{drive})=\frac{S_\theta}{2}k\,V_{drive}\;\Rightarrow\;\frac{dR}{dV}=\frac{S_\theta}{2}k\]</div>
+          <div class="math">\[r_{eff}=\frac{\lambda g}{\pi n^{3} d}\cdot\frac{2}{S_\theta}\cdot\frac{dR}{dV}\]</div>
+        </div>
+        <figure class="plate"><img src="img/rv-fit.jpg" alt="Corrected R_EO versus drive voltage with linear fit" loading="lazy" width="1304" height="579"><figcaption>Corrected R<sub>EO</sub> vs Drive Voltage와 Linear fit 예시</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="substep" id="e5">
+      <p class="where">STEP 5</p>
+      <h3>오차율</h3>
+      <p>전체 오차율은 R–V 기울기의 오차율과 각도 스캔에서 얻은 S<sub>θ</sub>의 오차율을 제곱합으로 결합합니다. S<sub>θ</sub>의 오차는 사인 피팅 매개변수 A, w, x<sub>c</sub>의 표준편차가 전파되어 정해집니다.</p>
+      <div class="math">\[\frac{\sigma_r}{r}=\sqrt{\left(\frac{\sigma_{dR/dV}}{dR/dV}\right)^2+\left(\frac{\sigma_S}{S_\theta}\right)^2}\]</div>
+      <div class="math">\[S_\theta=\frac{A\pi}{w}\cos\!\left(\frac{\pi(\theta_{op}-x_c)}{w}\right)\frac{180}{\pi},\qquad \sigma_S=\sqrt{\left(\frac{\partial S}{\partial A}\sigma_A\right)^2+\left(\frac{\partial S}{\partial w}\sigma_w\right)^2+\left(\frac{\partial S}{\partial x_c}\sigma_{x_c}\right)^2}\]</div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="sample">
+  <div class="wrap">
+    <p class="eyebrow">Sample &amp; poling</p>
+    <h2>측정용 시편 제작과 분극 정렬</h2>
+    <div class="two">
+      <figure><img src="img/setup-photo.jpg" alt="Photograph of the built Senarmont setup on an optical table" loading="lazy" width="900" height="1200"><figcaption>구축한 Sénarmont setup 실물</figcaption></figure>
+      <div style="min-width:0">
+        <figure><img src="img/sample-render.jpg" alt="Rendering of a film on glass with two copper electrodes and wires" loading="lazy" width="1000" height="562"><figcaption>제작한 측정용 시편 (모식도)</figcaption></figure>
+        <figure><img src="img/sample-photo.jpg" alt="Photograph of the transferred film on a glass substrate with wires" loading="lazy" width="800" height="766"><figcaption>제작한 측정용 시편 (실물)</figcaption></figure>
+      </div>
+    </div>
+    <h3 style="margin-top:12px">Poling이 필요한 이유와 방법</h3>
+    <p>전기장을 걸지 않은 BaTiO₃, KTa₁₋ₓNbₓO₃ 같은 perovskite 물질은 도메인마다 분극 방향이 달라 전체 분극이 0에 가깝습니다. 한 방향으로 전기장을 걸면 각 도메인의 분극이 그 방향으로 정렬되고 전체 분극도 정렬됩니다.</p>
+    <div class="two">
+      <figure class="plate"><img src="img/domains-before.jpg" alt="Domains with random polarization directions before poling" loading="lazy" width="900" height="526"><figcaption>Poling 전: 도메인 분극이 무작위</figcaption></figure>
+      <figure class="plate"><img src="img/domains-after.jpg" alt="Domains aligned along the applied field after poling" loading="lazy" width="900" height="526"><figcaption>Poling 후: 전기장 E 방향으로 정렬</figcaption></figure>
+    </div>
+    <div class="two" style="align-items:start">
+      <figure><img src="img/poling-photo.jpg" alt="Poling in progress with clip leads attached to the sample" loading="lazy" width="700" height="760"><figcaption>Poling 진행 모습</figcaption></figure>
+      <div class="note" style="margin-top:18px">
+        <p>Freestanding film을 glass substrate 위에 전사한 뒤 thermal evaporator로 Cu 전극을 증착하고, 그 위에 구리 도선을 silver paste로 붙였습니다.</p>
+        <p style="margin:0">DC supplier와 전압 증폭기로 전기장을 걸었으며, 이 과정에서 두 전극 사이에 spark가 간헐적으로 관찰되었습니다.</p>
+      </div>
+    </div>
+
+    <div class="cta">
+      <div><b>원리를 확인했다면</b><br><span style="color:var(--muted)">피팅 결과와 시편 조건을 넣어 r<sub>eff</sub>를 계산합니다.</span></div>
+      <a href="calc.html">r<sub>eff</sub> 계산하기</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">원리 설명은 「포켈스 셋업 원리 및 측정 결과」 발표 자료 1~16쪽을 바탕으로 다시 구성했습니다. 그림의 피팅 그래프는 예시입니다.</div></footer>
+
+<script>
+(function(){
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  const th=document.getElementById('th'), g0=document.getElementById('g0'), ro=document.getElementById('ro');
+  const rad=Math.PI/180;
+  function tok(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+  function draw(){
+    const W=cv.width,H=cv.height,L=46,R=16,T=16,B=40,pw=W-L-R,ph=H-T-B;
+    const fg=tok('--fg'),mu=tok('--muted'),ln=tok('--line'),bm=tok('--beam'),ac=tok('--accent');
+    const G0=+g0.value*rad, t=+th.value;
+    const f=x=>Math.pow(Math.cos(x*rad-Math.PI/4+G0/2),2);
+    const X=x=>L+x/180*pw, Y=v=>T+(1-v)*ph;
+    ctx.clearRect(0,0,W,H);
+    ctx.font='13px "IBM Plex Mono", monospace';
+    ctx.strokeStyle=ln;ctx.lineWidth=1;ctx.fillStyle=mu;
+    for(let x=0;x<=180;x+=45){ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),T+ph);ctx.stroke();ctx.textAlign='center';ctx.fillText(x+'°',X(x),H-B+18)}
+    for(let v=0;v<=1;v+=0.5){ctx.beginPath();ctx.moveTo(L,Y(v));ctx.lineTo(L+pw,Y(v));ctx.stroke();ctx.textAlign='right';ctx.fillText(v.toFixed(1),L-6,Y(v)+4)}
+    ctx.textAlign='center';ctx.fillText('Analyzer angle θ (deg)',L+pw/2,H-4);
+    ctx.save();ctx.translate(12,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('V_PD / V_max',0,0);ctx.restore();
+    ctx.strokeStyle=ac;ctx.lineWidth=2.5;ctx.beginPath();
+    for(let x=0;x<=180;x+=0.5){const px=X(x),py=Y(f(x));x?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+    ctx.stroke();
+    // quadrature points: slope magnitude max where 2(θ-π/4+Γ0/2) = ±π/2
+    ctx.fillStyle=mu;
+    for(let k=-2;k<=3;k++){const q=(45-G0/rad/2)+k*90-45; if(q>=0&&q<=180){ctx.beginPath();ctx.arc(X(q),Y(f(q)),4,0,7);ctx.fill()}}
+    // tangent at θ
+    const v=f(t), d=-Math.sin(2*(t*rad-Math.PI/4+G0/2)); // dV/dθ per rad, normalized
+    const span=20;
+    ctx.strokeStyle=bm;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();
+    ctx.moveTo(X(t-span),Y(v-d*span*rad));ctx.lineTo(X(t+span),Y(v+d*span*rad));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=bm;ctx.beginPath();ctx.arc(X(t),Y(v),6,0,7);ctx.fill();
+    ro.textContent=`θ = ${t}°   Γ₀ = ${g0.value}°   V_PD/V_max = ${v.toFixed(3)}   |dV/dθ|/V_max = ${Math.abs(d).toFixed(3)} /rad  (최대 1.000)`;
+  }
+  th.addEventListener('input',draw);g0.addEventListener('input',draw);
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw)}catch(e){}
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+  draw();
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>

@@ -2,300 +2,292 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pockels r_eff 계산</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pockels r_eff 측정실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-:root{--bg:#f7f7f5;--card:#fff;--fg:#1d1d1b;--muted:#66665f;--line:#d9d9d3;--accent:#1f5fae;--warn:#a5520b;--bad:#b3261e;--ok:#1e7a3c}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98}}
-:root[data-theme="dark"]{--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98}
+/* Layout: an optical table seen from above carries the real beam path (the one signature element);
+   everything below it is quiet: two doors, a three-step flow, the materials.
+   Color roles: --beam = the laser and nothing else; --accent = things you can press; neutrals for the rest. */
+:root{
+  --bg:#f6f6f3; --card:#ffffff; --fg:#1c1d1f; --muted:#5b5d58; --line:#d6d6cf;
+  --accent:#1f5fae; --accent-soft:#e7eef8; --on-accent:#ffffff;
+  --beam:#d1242f;            /* 5.2:1 on card */
+  --table:#17202c; --table-hole:#2a3646; --table-fg:#e9edf3; --table-muted:#b4bfcd; /* 8.8:1 */
+  --table-beam:#ff6b70;      /* 5.9:1 on table, used for beam-colored text in the hero */
+  --optic:#d9e2ee; --optic-edge:#f4f7fb; --qwp:#e7a8d8;
+  --f-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --t-caption:.8125rem; --t-body:1rem; --t-lede:1.0625rem; --t-h3:1.1875rem; --t-h2:1.5rem; --t-h1:clamp(2rem,4.8vw,3.1rem);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141517; --card:#1d1f22; --fg:#ebece8; --muted:#a8aaa3; --line:#383b40;
+  --accent:#86b4ef; --accent-soft:#1d2a3b; --on-accent:#10151c; --beam:#ff6b70;
+  --table:#0d131b; --table-hole:#212b38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141517; --card:#1d1f22; --fg:#ebece8; --muted:#a8aaa3; --line:#383b40;
+  --accent:#86b4ef; --accent-soft:#1d2a3b; --on-accent:#10151c; --beam:#ff6b70;
+  --table:#0d131b; --table-hole:#212b38; color-scheme:dark}
+@media (prefers-contrast:more){:root{--muted:#3f413d;--line:#8d8f88;--table-muted:#dfe5ec;--table-hole:#3a4759}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#d3d5ce;--line:#6c7078}}
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:1.35rem;margin:0 0 4px}
-p.sub{color:var(--muted);margin:0 0 18px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:760px){.grid{grid-template-columns:1fr}}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-h2{font-size:1rem;margin:0 0 10px}
-label{display:block;font-size:.88rem;color:var(--muted);margin:8px 0 3px}
-.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
-input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
-input.missing,select.missing{border-color:var(--bad);outline:1px solid var(--bad)}
-button{margin-top:14px;padding:9px 18px;border:0;border-radius:6px;background:var(--accent);color:var(--card);font:inherit;font-weight:600;cursor:pointer}
-.hide{display:none}
-#out .big{font-size:1.5rem;font-weight:700}
-#out table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.9rem}
-#out td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}
-#out td:first-child{color:var(--muted);width:42%}
-.msg{padding:8px 10px;border-radius:6px;margin:6px 0;border:1px solid var(--line)}
-.msg.bad{border-color:var(--bad);color:var(--bad)}.msg.warn{border-color:var(--warn);color:var(--warn)}
-code{font-size:.85rem;word-break:break-all}
-footer{margin-top:20px;color:var(--muted);font-size:.88rem}
-#histTable{width:100%;border-collapse:collapse;font-size:.88rem}
-#histTable th{text-align:left;color:var(--muted);font-weight:500;padding:4px}
-#histTable td{border-top:1px solid var(--line);padding:5px 4px}
-#histTable button{margin:0;padding:3px 10px;font-size:.82rem;font-weight:500}
-#hist{overflow-x:auto}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--t-body)/1.7 var(--f-text);word-break:keep-all}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--table)}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* nav: same component on all three pages; 44px targets */
+.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--table);color:var(--table-fg);border-bottom:1px solid var(--table-hole)}
+.site .wrap{display:flex;align-items:center;gap:12px;padding-block:6px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-weight:700;margin-right:auto;color:inherit;text-decoration:none}
+.brand small{font-family:var(--f-mono);font-weight:400;color:var(--table-muted);margin-left:8px;font-size:var(--t-caption)}
+.tabs{display:flex;gap:4px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;color:var(--table-fg);text-decoration:none;font-size:.9375rem;font-weight:500}
+.tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
+.tabs a:not([aria-current]):hover{background:var(--table-hole)}
+.site a:focus-visible{outline-color:var(--table-fg)}
+
+/* hero = optical table */
+.hero{background-color:var(--table);color:var(--table-fg);
+  background-image:radial-gradient(circle,var(--table-hole) 2.2px,transparent 2.6px);
+  background-size:26px 26px;background-position:13px 13px;padding-block:48px 28px}
+.kicker{font-family:var(--f-mono);font-size:var(--t-caption);letter-spacing:.06em;color:var(--table-muted);margin:0 0 12px}
+.hero h1{font-size:var(--t-h1);line-height:1.2;margin:0 0 14px;text-wrap:balance;font-weight:700;max-width:21ch;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:var(--table-beam)}
+.hero .lede{color:var(--table-muted);max-width:58ch;margin:0;font-size:var(--t-lede)}
+.bench{margin-top:28px}
+.bench svg{display:block;width:100%;height:auto}
+.bench .ray{stroke:var(--table-beam);stroke-width:3;filter:url(#glow)}
+.bench .pulse{stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:26 834;stroke-dashoffset:26;opacity:0}
+.bench.firing .pulse{animation:run 1.6s cubic-bezier(.4,0,.2,1) 2}
+@keyframes run{0%{stroke-dashoffset:26;opacity:.9}90%{opacity:.9}100%{stroke-dashoffset:-834;opacity:0}}
+.bench .post{fill:var(--table-hole)}
+.bench .glass{fill:var(--optic);fill-opacity:.35;stroke:var(--optic-edge);stroke-width:1.5}
+.bench .qwp{fill:var(--qwp);fill-opacity:.45;stroke:var(--qwp);stroke-width:1.5}
+.bench .box{fill:#2a3442;stroke:#6b7b90;stroke-width:1.2}
+.bench .film{fill:#7fc4c9;fill-opacity:.55;stroke:#c9eef0;stroke-width:1}
+.bench .elec{fill:#c98a3c}
+.bench .wire{fill:none;stroke:#94a2b5;stroke-width:1.4}
+.bench .wire.sig{stroke:var(--table-muted);stroke-dasharray:5 5}
+.bench .lbl{fill:var(--table-fg);font:600 15px var(--f-text)}
+.bench .sub{fill:var(--table-muted);font:13px var(--f-mono)}
+.bench .no{fill:var(--table-fg);font:600 14px var(--f-mono)}
+.bench .lcd{fill:#9be7a8;font:14px var(--f-mono)}
+.bench-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:12px;font-size:var(--t-caption);color:var(--table-muted)}
+.bench-foot .k::before{content:"";display:inline-block;width:20px;border-top:3px solid var(--table-beam);vertical-align:middle;margin-right:8px}
+.bench-foot .k.sig::before{border-top:2px dashed var(--table-muted)}
+.fire{margin-left:auto;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--table-muted);background:transparent;color:var(--table-fg);font:500 .9375rem var(--f-text);cursor:pointer}
+.fire:hover{background:var(--table-hole)}
+.parts{display:none;list-style:none;margin:14px 0 0;padding:0;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:.875rem}
+.parts b{font-family:var(--f-mono);font-weight:600;margin-right:6px}
+.parts span{color:var(--table-muted)}
+@media (max-width:700px){
+  .bench .lbl,.bench .sub,.bench .lcd{display:none}
+  .bench .no{font-size:22px}
+  .parts{display:grid}
+}
+@media (prefers-reduced-motion:reduce){.bench.firing .pulse{animation:none}.fire{display:none}}
+
+/* doors */
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-block:40px 8px}
+.door{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:var(--fg);text-decoration:none;transition:border-color .15s ease}
+.door:hover{border-color:var(--accent)}
+.door .art{aspect-ratio:16/8;max-width:100%;background:var(--table);display:grid;place-items:center;overflow:hidden}
+.door .art img{width:100%;height:100%;object-fit:cover;display:block}
+.door .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
+.door h2{margin:0;font-size:var(--t-h2);line-height:1.3}
+.door p{margin:0;color:var(--muted)}
+.door .go{align-self:flex-start;margin-top:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:600}
+.formula{color:var(--table-fg);font:500 clamp(1.2rem,2.8vw,1.7rem) var(--f-text);letter-spacing:-.01em;text-align:center;line-height:1.5;padding:12px}
+.formula .frac{display:inline-flex;flex-direction:column;vertical-align:middle;margin:0 4px}
+.formula .frac span:first-child{border-bottom:1.5px solid var(--table-muted);padding:0 4px}
+.formula small{display:block;color:var(--table-muted);font:var(--t-caption)/1.5 var(--f-text);margin-top:8px}
+
+/* how it works */
+section.block{padding-block:40px 8px}
+section.block h2{font-size:var(--t-h2);margin:0 0 6px;text-wrap:balance}
+section.block .wrap>p{color:var(--muted);max-width:62ch;margin:0 0 18px}
+.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:f}
+.flow li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0;counter-increment:f}
+.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:600 .875rem var(--f-mono)}
+.flow b{display:block;font-size:var(--t-h3);margin:8px 0 4px}
+.flow p{margin:0;color:var(--muted);font-size:.9375rem}
+.flow .out{display:inline-block;margin-top:10px;font-family:var(--f-mono);font-size:.875rem;color:var(--fg);border-top:1px solid var(--line);padding-top:8px;width:100%}
+.mats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mat{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--card)}
+.mat .sym{font:600 1.375rem var(--f-mono)}
+.mat .nm{color:var(--muted);font-size:.9375rem}
+.mat .form{display:inline-block;margin-top:10px;font-size:var(--t-caption);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--fg)}
+.specs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.specs span{font-family:var(--f-mono);font-size:var(--t-caption);border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--muted);background:var(--card)}
+footer{color:var(--muted);font-size:.875rem;padding-block:28px 44px;border-top:1px solid var(--line);margin-top:40px}
+
+@media (max-width:760px){
+  .doors,.flow,.mats{grid-template-columns:1fr}
+  .site .wrap{gap:0}
+  .tabs{width:100%;justify-content:space-between}
+  .tabs a{padding:0 12px}
+}
 </style>
+
 </head>
 <body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">Pockels r<sub>eff</sub><small>Sénarmont · 633 nm</small></a>
+    <nav class="tabs" aria-label="페이지">
+      <a href="index.html" aria-current="page">홈</a>
+      <a href="principle.html">측정 원리</a>
+      <a href="calc.html">r<sub>eff</sub> 계산</a>
+    </nav>
+    <div class="acct" id="acct"></div>
+  </div>
+</header>
+
 <main>
-<h1>Pockels r_eff 계산</h1>
-<p class="sub">Sénarmont 측정의 피팅 결과(slope ± se, |dV/dθ|θ₀)와 시료·전극 조건으로 r_eff를 계산합니다. 빈 칸이 하나라도 있으면 계산하지 않습니다.</p>
-<form id="f" novalidate>
-<div class="grid">
-<section>
-<h2>1. 시료와 G 인자</h2>
-<div class="row">
- <div><label for="material">재료</label><select id="material"><option value="">선택</option><option>LN</option><option>BTO</option><option>KTN</option><option value="other">기타</option></select></div>
- <div><label for="form">형태</label><select id="form"><option value="">선택</option><option value="bulk">벌크</option><option value="film">박막</option></select></div>
+<div class="hero">
+  <div class="wrap">
+    <p class="kicker">He-Ne 632.8 nm · SR830 Lock-in · Sénarmont</p>
+    <h1>전압이 만든 <em>μrad</em>의 위상차로 포켈스 계수를 잽니다</h1>
+    <p class="lede">Sénarmont 광학계와 Lock-in 증폭기로 LNO 벌크, BTO 박막, KTN 박막의 유효 포켈스 계수 r<sub>eff</sub>를 구합니다.</p>
+
+    <div class="bench" id="bench">
+      <svg viewBox="0 0 960 300" role="img" aria-labelledby="benchT">
+        <title id="benchT">Sénarmont 측정계: 레이저, 편광기, 시편, QWP, 검광자, 광검출기, Lock-in 증폭기</title>
+        <defs>
+          <filter id="glow" x="-5%" y="-200%" width="110%" height="500%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <rect class="post" x="216" y="96" width="8" height="70"/><rect class="post" x="376" y="96" width="8" height="70"/>
+        <rect class="post" x="536" y="96" width="8" height="70"/><rect class="post" x="696" y="96" width="8" height="70"/>
+        <line class="ray" x1="128" y1="96" x2="846" y2="96"/>
+        <line class="pulse" x1="128" y1="96" x2="846" y2="96" pathLength="860"/>
+        <rect class="box" x="24" y="74" width="104" height="44" rx="6"/>
+        <rect x="118" y="88" width="10" height="16" fill="#6b7b90"/>
+        <circle cx="42" cy="96" r="4" fill="var(--table-beam)"/>
+        <text class="no" x="76" y="60" text-anchor="middle">①</text>
+        <text class="lbl" x="76" y="146" text-anchor="middle">He-Ne Laser</text>
+        <text class="sub" x="76" y="165" text-anchor="middle">632.8 nm</text>
+        <ellipse class="glass" cx="220" cy="96" rx="9" ry="34"/>
+        <line x1="214" y1="80" x2="226" y2="112" stroke="var(--optic-edge)" stroke-width="1.5"/>
+        <text class="no" x="220" y="48" text-anchor="middle">②</text>
+        <text class="lbl" x="220" y="190" text-anchor="middle">Polarizer</text>
+        <text class="sub" x="220" y="209" text-anchor="middle">45°</text>
+        <rect class="film" x="372" y="58" width="16" height="76" rx="2"/>
+        <rect class="elec" x="372" y="62" width="16" height="10"/><rect class="elec" x="372" y="120" width="16" height="10"/>
+        <text class="no" x="380" y="44" text-anchor="middle">③</text>
+        <text class="lbl" x="380" y="190" text-anchor="middle">Sample</text>
+        <text class="sub" x="380" y="209" text-anchor="middle">film on glass</text>
+        <ellipse class="qwp" cx="540" cy="96" rx="9" ry="34"/>
+        <text class="no" x="540" y="48" text-anchor="middle">④</text>
+        <text class="lbl" x="540" y="190" text-anchor="middle">QWP</text>
+        <text class="sub" x="540" y="209" text-anchor="middle">λ/4</text>
+        <ellipse class="glass" cx="700" cy="96" rx="9" ry="34"/>
+        <path d="M700 52 a 44 44 0 0 1 30 12" fill="none" stroke="var(--table-muted)" stroke-width="1.4"/>
+        <text class="sub" x="738" y="64">θ</text>
+        <text class="no" x="700" y="38" text-anchor="middle">⑤</text>
+        <text class="lbl" x="700" y="190" text-anchor="middle">Analyzer</text>
+        <text class="sub" x="700" y="209" text-anchor="middle">θ scan</text>
+        <rect class="box" x="846" y="74" width="66" height="44" rx="10"/>
+        <circle cx="850" cy="96" r="7" fill="#11161d" stroke="#6b7b90"/>
+        <text class="no" x="879" y="60" text-anchor="middle">⑥</text>
+        <text class="lbl" x="879" y="146" text-anchor="middle">Detector</text>
+        <rect class="box" x="520" y="232" width="250" height="56" rx="6"/>
+        <rect x="534" y="244" width="92" height="30" rx="3" fill="#0b1118"/>
+        <text class="lcd" x="580" y="265" text-anchor="middle">R  μV</text>
+        <text class="lbl" x="700" y="259" text-anchor="middle">Lock-in</text>
+        <text class="sub" x="700" y="278" text-anchor="middle">SR830</text>
+        <path class="wire" d="M520 262 H380 V134"/>
+        <path class="wire sig" d="M912 96 H940 V262 H770"/>
+        <text class="sub" x="392" y="226">AC drive · ref</text>
+        <text class="sub" x="846" y="226" text-anchor="end">signal in</text>
+      </svg>
+      <ol class="parts" aria-hidden="true">
+        <li><b>①</b>He-Ne Laser <span>632.8 nm</span></li>
+        <li><b>②</b>Polarizer <span>45°</span></li>
+        <li><b>③</b>Sample <span>film</span></li>
+        <li><b>④</b>QWP <span>λ/4</span></li>
+        <li><b>⑤</b>Analyzer <span>θ</span></li>
+        <li><b>⑥</b>Detector <span>→ Lock-in</span></li>
+      </ol>
+      <div class="bench-foot">
+        <span class="k">레이저 빔</span><span class="k sig">검출 신호</span>
+        <button class="fire" id="fire" type="button">빔 다시 보내기</button>
+      </div>
+    </div>
+  </div>
 </div>
-<div id="angleBox"><label for="angle">전극 각도 (결정축 기준, 박막)</label><select id="angle"><option value="">선택</option><option value="45">45°</option><option value="90">90°</option><option value="other">기타</option></select></div>
-<p class="sub" style="margin:8px 0 0">G는 표에서만 정합니다: LN z-cut 벌크 r22 = 2, BTO 박막 45° = 1, 90° = 0.5. 표 밖 조합은 S3로 멈춥니다.</p>
-<label for="lam">파장 λ (nm)</label><input id="lam" inputmode="decimal" placeholder="예: 632.8">
-<div class="row">
- <div><label for="n">굴절률 n</label><input id="n" inputmode="decimal"></div>
- <div><label for="dn">n 오차 (절대값)</label><input id="dn" inputmode="decimal" placeholder="예: 0.02"></div>
+
+<div class="wrap">
+  <div class="doors">
+    <a class="door" href="principle.html">
+      <div class="art"><img src="img/setup-render.jpg" alt="" width="1400" height="788"></div>
+      <div class="body">
+        <h2>측정 원리</h2>
+        <p>빛이 편광기, 시편, QWP, 검광자를 지나며 어떻게 바뀌는지 Jones 행렬로 따라가고, Lock-in으로 δΓ를 꺼내 r<sub>eff</sub>에 이르는 과정을 설명합니다.</p>
+        <span class="go">측정 원리 보기</span>
+      </div>
+    </a>
+    <a class="door" href="calc.html">
+      <div class="art" aria-hidden="true">
+        <div class="formula">
+          r<sub>eff</sub> =
+          <span class="frac"><span>λg</span><span>πn³d</span></span>·
+          <span class="frac"><span>2</span><span>S<sub>θ</sub></span></span>·
+          <span class="frac"><span>dR</span><span>dV</span></span>
+          <small>각도 스캔 기울기 S<sub>θ</sub>와 전압 스윕 기울기 dR/dV</small>
+        </div>
+      </div>
+      <div class="body">
+        <h2>r<sub>eff</sub> 계산</h2>
+        <p>피팅 결과(slope ± se, |dV/dθ|)와 시편·전극 조건을 넣으면 r<sub>eff</sub>와 오차를 계산합니다. 빈 칸이 있으면 계산하지 않습니다.</p>
+        <span class="go">r<sub>eff</sub> 계산하기</span>
+      </div>
+    </a>
+  </div>
 </div>
-<div class="row">
- <div><label for="d">두께 d (광경로)</label><input id="d" inputmode="decimal"></div>
- <div><label for="dUnit">d 단위</label><select id="dUnit"><option value="">선택</option><option value="1e-9">nm</option><option value="1e-6">µm</option><option value="1e-3">mm</option></select></div>
- <div><label for="dRel">d 오차 (%)</label><input id="dRel" inputmode="decimal" placeholder="벌크 2, 박막 5"></div>
-</div>
+
+<section class="block">
+  <div class="wrap">
+    <h2>측정에서 결과까지</h2>
+    <p>직접 잴 수 없는 위상차를 두 번의 측정으로 나눠 잡고, 마지막에 하나의 식으로 합칩니다.</p>
+    <ol class="flow">
+      <li><b>검광자 각도 스캔</b><p>15° 간격으로 검광자를 돌려 V<sub>PD</sub>를 재고 사인 피팅합니다.</p><span class="out">→ S<sub>θ</sub></span></li>
+      <li><b>전압 스윕 + Lock-in</b><p>구동 전압을 바꾸며 Lock-in으로 ω 성분 진폭 R만 골라냅니다.</p><span class="out">→ dR/dV</span></li>
+      <li><b>r<sub>eff</sub> 산출</b><p>두 기울기와 λ, n, d, g를 결합하고 오차를 제곱합으로 전파합니다.</p><span class="out">→ r<sub>eff</sub> ± σ</span></li>
+    </ol>
+  </div>
 </section>
-<section>
-<h2>2. 전극과 전계 모델</h2>
-<label for="model">전극 종류</label>
-<select id="model"><option value="">선택</option><option value="wire">구리선 (도선 모델 1/g_eff)</option><option value="coplanar">증착 coplanar (0.64/g)</option><option value="calibrated">LN 기준 보정 κ (κ/g)</option><option value="Vg">V/g 기준값만</option></select>
-<div class="row">
- <div><label for="g">전극 간격 g (cm)</label><input id="g" inputmode="decimal"></div>
- <div id="gDefBox"><label for="gDef">g의 정의</label><select id="gDef"><option value="">선택</option><option value="center">선 중심 간</option><option value="gap">빈 간격</option></select></div>
-</div>
-<div class="row" id="wireBox">
- <div><label for="size">선 크기 (mm)</label><input id="size" inputmode="decimal"></div>
- <div><label for="sizeDef">선 크기 정의</label><select id="sizeDef"><option value="">선택</option><option value="diameter">지름</option><option value="radius">반지름</option></select></div>
-</div>
-<div class="row" id="kappaBox">
- <div><label for="kappa">κ (실측)</label><input id="kappa" inputmode="decimal"></div>
- <div><label for="dkappa">κ 오차 (상대)</label><input id="dkappa" inputmode="decimal" placeholder="예: 0.2"></div>
-</div>
-<h2 style="margin-top:16px">3. 피팅 결과 (스킬 출력)</h2>
-<div class="row">
- <div><label for="slope">slope (V/Vrms)</label><input id="slope" inputmode="decimal" placeholder="예: 1.39814e-4"></div>
- <div><label for="se">slope se (V/Vrms)</label><input id="se" inputmode="decimal"></div>
-</div>
-<div class="row">
- <div><label for="dvdth">|dV/dθ|θ₀ (V/rad)</label><input id="dvdth" inputmode="decimal"></div>
- <div><label for="dvRel">dV/dθ 오차 (%)</label><input id="dvRel" inputmode="decimal" placeholder="예: 1"></div>
-</div>
+
+<section class="block">
+  <div class="wrap">
+    <h2>측정 대상</h2>
+    <p>Perovskite 박막은 poling으로 도메인 분극을 정렬한 뒤 측정합니다.</p>
+    <div class="mats">
+      <div class="mat"><div class="sym">LiNbO₃</div><div class="nm">LNO · 리튬 나이오베이트</div><span class="form">벌크</span></div>
+      <div class="mat"><div class="sym">BaTiO₃</div><div class="nm">BTO · 바륨 타이타네이트</div><span class="form">박막</span></div>
+      <div class="mat"><div class="sym">KTa₁₋ₓNbₓO₃</div><div class="nm">KTN</div><span class="form">박막</span></div>
+    </div>
+    <div class="specs"><span>He-Ne 632.8 nm</span><span>SR830 Lock-in</span><span>Polarizer 45°</span><span>QWP λ/4</span><span>Analyzer 15° step</span></div>
+  </div>
 </section>
-</div>
-<button type="submit">계산</button>
-</form>
-<section id="out" style="margin-top:16px" aria-live="polite"><p class="sub" style="margin:0">값을 넣고 계산을 누르세요.</p></section>
-<section id="hist" style="margin-top:16px">
-<h2>계산 기록 (Supabase)</h2>
-<p class="sub" id="histStatus" style="margin:0">불러오는 중…</p>
-<table id="histTable" class="hide"><thead><tr><th>시각</th><th>재료·형태</th><th>전극</th><th>r_eff (pm/V)</th><th></th></tr></thead><tbody></tbody></table>
-</section>
-<footer><strong>원시 CSV 피팅은 Claude 스킬(pockels-reff-calc)이 담당</strong>합니다(slope, se, 위상, 품질 점검, 검광자 사인 피팅). 이 페이지는 그 결과와 조건으로 r_eff를 계산하는 부분만 맡으며, 식은 engine.py의 <code>e_per_volt</code>·<code>reff</code>를 그대로 옮겼습니다.</footer>
 </main>
 
-<script id="calc">
-// engine.py e_per_volt·reff, engine_v31.py g_factor·wire_geometry를 그대로 옮김 (식 변경 없음)
-const G_TABLE = {'LN|bulk|': 2, 'BTO|film|45': 1, 'BTO|film|90': 0.5};
-
-function gFactor(material, form, angle) {
-  const miss = [];
-  if (!material) miss.push('재료');
-  if (!form) miss.push('형태(벌크/박막)');
-  if (form === 'film' && !angle) miss.push('전극 각도(결정축 기준)');
-  if (miss.length) return [null, ['S1: G를 정할 항목 없음 ' + miss.join(', ')]];
-  const key = material + '|' + form + '|' + (form === 'bulk' ? '' : angle);
-  if (!(key in G_TABLE)) return [null, ['S3: (' + key.replace(/\|/g, ', ') + ') 조합은 G 표에 없음 → 기여 성분 판정 먼저']];
-  return [G_TABLE[key], []];
-}
-
-function wireGeometry(g, size, gDef, sizeDef) {
-  const a = sizeDef === 'diameter' ? size / 2 : size;
-  return [gDef === 'gap' ? g + 2 * a : g, a];
-}
-
-function ePerVolt(model, o) {
-  if (model === 'wire') {
-    const L = Math.log(o.D / o.a);
-    return [2 / (o.D * L), [(L + 1) / L * 0.05, 0.10 / L]];
-  }
-  if (model === 'coplanar') return [0.64 / o.g, [0.05, 0.20]];
-  if (model === 'calibrated') return [o.kappa / o.g, [0.05, o.dkappa === undefined ? 0.2 : o.dkappa]];
-  return [1 / o.g, [0.05]];
-}
-
-function reff(fit, norm, lam, n, d, G, EV, evRel, dRel, nAbs) {
-  const K = fit.slope / norm.Vmod;
-  const r = K * lam / (G * Math.PI * d * n ** 3 * EV);
-  const rel = Math.sqrt((fit.se / fit.slope) ** 2 + norm.rel ** 2 + dRel ** 2 +
-    evRel.reduce((s, x) => s + x * x, 0) + (3 * nAbs / n) ** 2);
-  return [r * 1e12, r * rel * 1e12, K];
-}
-
-const LABELS = {material: '재료', form: '형태', angle: '전극 각도', lam: '파장 λ', n: '굴절률 n', dn: 'n 오차',
-  d: '두께 d', dUnit: 'd 단위', dRel: 'd 오차', model: '전극 종류', g: '전극 간격 g', gDef: 'g의 정의',
-  size: '선 크기', sizeDef: '선 크기 정의', kappa: 'κ', dkappa: 'κ 오차', slope: 'slope', se: 'slope se',
-  dvdth: '|dV/dθ|θ₀', dvRel: 'dV/dθ 오차'};
-const NUM = ['lam', 'n', 'dn', 'd', 'dRel', 'g', 'size', 'kappa', 'dkappa', 'slope', 'se', 'dvdth', 'dvRel', 'dUnit'];
-
-function requiredFields(inp) {
-  const req = ['material', 'form', 'lam', 'n', 'dn', 'd', 'dUnit', 'dRel', 'model', 'g', 'slope', 'se', 'dvdth', 'dvRel'];
-  if (inp.form === 'film') req.splice(2, 0, 'angle');
-  if (inp.model === 'wire') req.push('gDef', 'size', 'sizeDef');
-  if (inp.model === 'calibrated') req.push('kappa', 'dkappa');
-  return req;
-}
-
-// inp: 화면 입력 그대로(문자열). 반환: {ok:false, missing, notes} 또는 {ok:true, ...결과}
-function compute(raw) {
-  const inp = {}, bad = [];
-  for (const k in raw) inp[k] = typeof raw[k] === 'string' ? raw[k].trim() : raw[k];
-  const missing = requiredFields(inp).filter(k => inp[k] === '' || inp[k] === undefined || inp[k] === null);
-  for (const k of requiredFields(inp)) {
-    if (missing.includes(k) || !NUM.includes(k)) continue;
-    const v = Number(inp[k]);
-    if (!isFinite(v) || (v <= 0 && !['dn', 'se', 'dRel', 'dvRel', 'dkappa'].includes(k)) || v < 0) bad.push(k);
-  }
-  if (missing.length || bad.length) {
-    const notes = [];
-    if (missing.length) notes.push('S1: 빈 칸 ' + missing.map(k => LABELS[k]).join(', ') + ' → 계산하지 않음');
-    if (bad.length) notes.push('S1: 숫자가 아니거나 범위 밖 ' + bad.map(k => LABELS[k]).join(', '));
-    return {ok: false, missing: missing.concat(bad), notes};
-  }
-  const x = k => Number(inp[k]);
-  const [G, gNotes] = gFactor(inp.material, inp.form, inp.angle);
-  if (G === null) return {ok: false, missing: [], notes: gNotes};
-  const lam = x('lam') * 1e-9, n = x('n'), d = x('d') * x('dUnit'), g = x('g') * 1e-2;
-  const fit = {slope: x('slope'), se: x('se')};
-  const norm = {Vmod: x('dvdth') / 2, rel: x('dvRel') / 100};
-  const dRel = x('dRel') / 100, nAbs = x('dn');
-  let EV, evRel, geff = null, D = null, a = null;
-  if (inp.model === 'wire') {
-    [D, a] = wireGeometry(g, x('size') * 1e-3, inp.gDef, inp.sizeDef);
-    if (!(D > a)) return {ok: false, missing: ['size'], notes: ['S1: 선 크기가 간격보다 커서 도선 모델을 쓸 수 없음']};
-    [EV, evRel] = ePerVolt('wire', {D, a});
-    geff = D * Math.log(D / a) / 2;
-  } else {
-    [EV, evRel] = ePerVolt(inp.model, {g, kappa: x('kappa'), dkappa: x('dkappa')});
-  }
-  const [r, u, K] = reff(fit, norm, lam, n, d, G, EV, evRel, dRel, nAbs);
-  const [EVg, evgRel] = ePerVolt('Vg', {g});
-  const [rVg, uVg] = reff(fit, norm, lam, n, d, G, EVg, evgRel, dRel, nAbs);
-  const grade = {wire: '모델 보정값', coplanar: '모델 보정값', calibrated: '측정 보정값', Vg: '겉보기값'}[inp.model];
-  const gradeNote = {wire: '접촉 효과 미반영, 실제 값은 이보다 클 수 있음', coplanar: '접촉 효과 미반영, 실제 값은 이보다 클 수 있음',
-    calibrated: '같은 날·같은 전극 방식의 LN 기준 측정으로 정한 κ일 때만 유효', Vg: 'E = V/g, 모델·보정 없음, 하한 성격'}[inp.model];
-  const notes = [];
-  if (inp.material === 'LN' && inp.form === 'bulk' && inp.model !== 'wire' && inp.model !== 'calibrated')
-    notes.push('LN 벌크는 구리선 모델 또는 κ 보정을 권장 (V/g는 균일 전계 가정)');
-  return {ok: true, G, r, u, rVg, uVg, K, EV, geff, D, a, grade, gradeNote, notes,
-    formula: 'r_eff = K·λ / (G·π·d·n³·(E/V)),  K = slope / (|dV/dθ|θ₀ / 2)'};
-}
-if (typeof module !== 'undefined') module.exports = {compute, gFactor, wireGeometry, ePerVolt, reff, requiredFields};
-</script>
+<footer><div class="wrap">구성 그림은 「포켈스 셋업 원리 및 측정 결과」 발표 자료의 Setup 구성을 바탕으로 다시 그렸습니다. 원시 CSV 피팅은 Claude 스킬(pockels-reff-calc)이 맡습니다.</div></footer>
 
 <script>
-if (typeof document !== 'undefined') {
-  const ids = Object.keys(LABELS), $ = id => document.getElementById(id);
-  const sync = () => {
-    $('angleBox').classList.toggle('hide', $('form').value !== 'film');
-    $('wireBox').classList.toggle('hide', $('model').value !== 'wire');
-    $('gDefBox').classList.toggle('hide', $('model').value !== 'wire');
-    $('kappaBox').classList.toggle('hide', $('model').value !== 'calibrated');
-  };
-  ['form', 'model'].forEach(id => $(id).addEventListener('change', sync)); sync();
-  const fmt = (v, p = 4) => Number(v.toPrecision(p)).toString();
-  $('f').addEventListener('submit', e => {
-    e.preventDefault();
-    const raw = {}; ids.forEach(id => raw[id] = $(id).value);
-    if (raw.form !== 'film') raw.angle = '';
-    const res = compute(raw), out = $('out');
-    ids.forEach(id => $(id).classList.remove('missing'));
-    if (!res.ok) {
-      res.missing.forEach(id => $(id) && $(id).classList.add('missing'));
-      out.innerHTML = '<h2>계산하지 않음</h2>' + res.notes.map(t => `<div class="msg bad">${t}</div>`).join('');
-      return;
-    }
-    const rows = [
-      ['r_eff', `${fmt(res.r)} ± ${fmt(res.u, 2)} pm/V`],
-      ['V/g 기준값 (E = V/g)', `${fmt(res.rVg)} ± ${fmt(res.uVg, 2)} pm/V`],
-      ['결과 등급', `${res.grade}: ${res.gradeNote}`],
-      ['G', res.G],
-      ['g_eff', res.geff === null ? '해당 없음 (도선 모델 아님)' : `${fmt(res.geff * 100)} cm (D ${fmt(res.D * 1e3)} mm, a ${fmt(res.a * 1e3)} mm)`],
-      ['E/V', `${fmt(res.EV)} 1/m`],
-      ['K', `${fmt(res.K)} rad/Vrms`],
-      ['사용한 식', `<code>${res.formula}</code>`]];
-    out.innerHTML = `<h2>결과</h2><div class="big">${fmt(res.r)} ± ${fmt(res.u, 2)} pm/V</div>` +
-      res.notes.map(t => `<div class="msg warn">${t}</div>`).join('') +
-      '<table>' + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + '</table>';
-    if (window.saveCalc) window.saveCalc(raw, res);
-  });
-}
+(function(){
+  const bench=document.getElementById('bench'), btn=document.getElementById('fire');
+  function fire(){bench.classList.remove('firing');void bench.offsetWidth;bench.classList.add('firing')}
+  btn.addEventListener('click',fire);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(fire,400);
+})();
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script>
-// Supabase 계산 기록: 성공한 계산을 reff_calcs 테이블에 저장하고 최근 20건을 보여줌
-const SUPABASE_URL = 'https://kuobgulygafsisvlumvo.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_GpzzOQXr4MRnMAzsFXvTlA_K96eaybk';  // 공개(publishable) 키, 브라우저 노출 허용
-if (typeof document !== 'undefined') {
-  const $ = id => document.getElementById(id), status = $('histStatus');
-  const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-  const fmt = v => v === null || v === undefined ? '' : Number(Number(v).toPrecision(4)).toString();
-  const MODEL = {wire: '구리선', coplanar: 'coplanar', calibrated: 'κ 보정', Vg: 'V/g'};
-  const FORM = {bulk: '벌크', film: '박막'};
-
-  const td = text => { const c = document.createElement('td'); c.textContent = text; return c; };
-
-  async function loadHistory() {
-    if (!db) { status.textContent = 'Supabase 라이브러리를 불러오지 못했습니다 (인터넷 연결 확인).'; return; }
-    const {data, error} = await db.from('reff_calcs')
-      .select('id, created_at, material, form, model, r_eff, u, inputs')
-      .order('created_at', {ascending: false}).limit(20);
-    if (error) { status.textContent = '기록을 불러오지 못함: ' + error.message; return; }
-    const body = $('histTable').querySelector('tbody');
-    body.replaceChildren();
-    for (const row of data) {
-      const tr = document.createElement('tr');
-      tr.append(td(new Date(row.created_at).toLocaleString('ko-KR')),
-        td(`${row.material || ''} · ${FORM[row.form] || row.form || ''}`),
-        td(MODEL[row.model] || row.model || ''),
-        td(`${fmt(row.r_eff)} ± ${fmt(row.u)}`));
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.textContent = '불러오기';
-      btn.addEventListener('click', () => restore(row.inputs));
-      const c = document.createElement('td'); c.append(btn); tr.append(c);
-      body.append(tr);
-    }
-    $('histTable').classList.toggle('hide', data.length === 0);
-    status.textContent = data.length ? `최근 ${data.length}건` : '아직 저장된 기록이 없습니다.';
-  }
-
-  function restore(inputs) {
-    if (!inputs || typeof inputs !== 'object') return;
-    for (const id in LABELS) if (id in inputs && $(id)) $(id).value = String(inputs[id]);
-    ['form', 'model'].forEach(id => $(id).dispatchEvent(new Event('change')));
-    $('f').scrollIntoView({behavior: 'smooth'});
-  }
-
-  window.saveCalc = async (raw, res) => {
-    if (!db) return;
-    status.textContent = '저장 중…';
-    const {error} = await db.from('reff_calcs').insert({
-      material: raw.material, form: raw.form, model: raw.model,
-      r_eff: res.r, u: res.u, r_vg: res.rVg, u_vg: res.uVg, grade: res.grade, inputs: raw});
-    if (error) { status.textContent = '저장 실패: ' + error.message; return; }
-    loadHistory();
-  };
-
-  loadHistory();
-}
-</script>
+<script src="auth.js"></script>
 </body>
 </html>

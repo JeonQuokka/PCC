@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>Pockels r_eff 계산</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="fit.js"></script>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--fg:#1d1d1b;--muted:#66665f;--line:#d9d9d3;--accent:#1f5fae;--warn:#a5520b;--bad:#b3261e;--ok:#1e7a3c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98}}
+:root[data-theme="dark"]{--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.35rem;margin:0 0 4px}
+p.sub{color:var(--muted);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:1rem;margin:0 0 10px}
+label{display:block;font-size:.88rem;color:var(--muted);margin:8px 0 3px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+input.missing,select.missing{border-color:var(--bad);outline:1px solid var(--bad)}
+button{margin-top:14px;padding:9px 18px;border:0;border-radius:6px;background:var(--accent);color:var(--card);font:inherit;font-weight:600;cursor:pointer}
+.hide{display:none}
+#out .big{font-size:1.5rem;font-weight:700}
+#out table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.9rem}
+#out td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}
+#out td:first-child{color:var(--muted);width:42%}
+.msg{padding:8px 10px;border-radius:6px;margin:6px 0;border:1px solid var(--line)}
+.msg.bad{border-color:var(--bad);color:var(--bad)}.msg.warn{border-color:var(--warn);color:var(--warn)}
+code{font-size:.85rem;word-break:break-all}
+footer{margin-top:20px;color:var(--muted);font-size:.88rem}
+.site{position:sticky;top:0;z-index:5;background:var(--table);color:var(--table-fg);border-bottom:1px solid var(--table-hole)}
+.site .in{max-width:980px;margin:0 auto;padding:6px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-weight:700;margin-right:auto}.brand small{font-family:var(--f-mono);font-weight:400;color:var(--table-muted);margin-left:8px;font-size:.8125rem}
+.tabs{display:flex;gap:4px}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;color:var(--table-fg);text-decoration:none;font-size:.9375rem;font-weight:500}
+.tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
+.tabs a:not([aria-current]):hover{background:var(--table-hole)}
+.site a:focus-visible{outline:3px solid var(--table-fg);outline-offset:3px}
+@media (max-width:760px){.site .in{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 12px}}
+:root{--table:#17202c;--table-hole:#2a3646;--table-fg:#e9edf3;--table-muted:#b4bfcd;--f-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--table:#0d131b;--table-hole:#212b38}}
+:root[data-theme="dark"]{--table:#0d131b;--table-hole:#212b38}
+@media (prefers-contrast:more){:root{--muted:#3f413d;--line:#8d8f88}}
+body{font-family:var(--f-text);font-size:16px}
+main{max-width:980px}
+h1{font-size:1.75rem;letter-spacing:-.01em}
+section{border-radius:14px;padding:18px 20px}
+label{font-size:.875rem}
+input,select{min-height:44px;padding:8px 10px;border-radius:8px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{min-height:44px;padding:0 22px;border-radius:10px}
+#out .big{font-family:var(--f-mono);font-size:1.75rem;font-variant-numeric:tabular-nums}
+.principle-link{display:inline-flex;align-items:center;min-height:44px}
+.principle-link{display:inline-block;margin:0 0 14px;color:var(--accent);font-size:.92rem}
+/* 원시 데이터 올리기 */
+.raw{margin-bottom:16px}
+.raw .head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.raw .head p{margin:0;color:var(--muted);font-size:.875rem}
+.drops{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.drops>div{min-width:0}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:112px;padding:14px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;cursor:pointer;background:var(--bg)}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.drop b{font-size:.95rem}
+.drop span{color:var(--muted);font-size:.8125rem}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop.done{border-style:solid;border-color:var(--ok)}
+.fileline{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.875rem;min-width:0}
+.fileline code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.fileline button{margin:0;min-height:36px;padding:0 12px;background:transparent;color:var(--accent);border:1px solid var(--line);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-top:10px}
+.stats div{border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.stats small{display:block;color:var(--muted);font-size:.75rem}
+.stats b{font-family:var(--f-mono);font-weight:500;font-size:.9rem;font-variant-numeric:tabular-nums}
+.rawplot{display:block;width:100%;height:auto;max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.colmap{margin-top:10px}
+.colmap .row select{min-height:40px}
+.th0row{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.th0row>div{flex:1;min-width:0}
+.hint{color:var(--muted);font-size:.8125rem;margin:6px 0 0}
+.filled{display:inline-block;margin-left:6px;font-size:.75rem;border-radius:999px;padding:0 8px;background:var(--ok);color:var(--card);vertical-align:middle}
+input.auto{border-color:var(--ok)}
+@media (max-width:760px){.drops{grid-template-columns:1fr}}
+#histTable{width:100%;border-collapse:collapse;font-size:.9rem}
+#histTable th{text-align:left;color:var(--muted);font-weight:500;padding:6px 4px}
+#histTable td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:middle}
+#histTable td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+#histTable button{margin:2px 4px 2px 0;min-height:36px;padding:0 12px;font-size:.85rem;font-weight:500;background:transparent;color:var(--accent);border:1px solid var(--line)}
+#histTable button.danger{color:var(--bad);border-color:var(--bad)}
+#histTable td.acts{white-space:nowrap}
+.histWrap{overflow-x:auto}
+.savefiles{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.9rem;min-height:44px}
+.savefiles input{width:20px;height:20px;min-height:0;margin:0}
+.savefiles label{margin:0;color:var(--fg);font-size:.9rem;display:inline}
+</style>
+</head>
+<body>
+<header class="site"><div class="in"><a class="brand" href="index.html" style="color:inherit;text-decoration:none">Pockels r<sub>eff</sub><small>Sénarmont · 633 nm</small></a>
+<nav class="tabs" aria-label="페이지"><a href="index.html">홈</a><a href="principle.html">측정 원리</a><a href="calc.html" aria-current="page">r<sub>eff</sub> 계산</a></nav><div class="acct" id="acct"></div></div></header>
+<main>
+<h1>Pockels r_eff 계산</h1>
+<p class="sub">Sénarmont 측정의 원시 데이터나 피팅 결과(slope ± se, |dV/dθ|θ₀)와 시료·전극 조건으로 r_eff를 계산합니다. 빈 칸이 하나라도 있으면 계산하지 않습니다.</p>
+<a class="principle-link" href="principle.html">이 식이 어디서 나왔는지 보려면 측정 원리 보기</a>
+<form id="f" novalidate>
+<section class="raw" id="raw">
+<div class="head"><h2 style="margin:0">원시 데이터 올리기 <span style="font-weight:400;color:var(--muted);font-size:.875rem">(선택)</span></h2>
+<p>파일을 올리면 아래 3번 피팅 칸이 자동으로 채워집니다. 피팅은 이 브라우저 안에서 하며, 아래 "원시 파일도 함께 저장"을 켠 경우에만 내 계정에 저장됩니다.</p></div>
+<div class="drops">
+ <div>
+  <label class="drop" id="dropV" for="fileV"><b>전압 sweep CSV</b><span>MATLAB 출력 그대로 (Voltage_Vrms, X_raw_Vrms, Y_raw_Vrms)</span><span>끌어다 놓거나 눌러서 선택</span><input type="file" id="fileV" accept=".csv,text/csv"></label>
+  <div id="outV"></div>
+ </div>
+ <div>
+  <label class="drop" id="dropA" for="fileA"><b>검광자 sweep</b><span>각도(°)와 PD 전압(V) 두 열, CSV 또는 엑셀</span><span>끌어다 놓거나 눌러서 선택</span><input type="file" id="fileA" accept=".csv,.xlsx,.xls,text/csv"></label>
+  <div id="outA"></div>
+ </div>
+</div>
+<div class="savefiles hide" id="saveFilesBox"><input type="checkbox" id="saveFiles"><label for="saveFiles">계산 기록에 올린 원시 파일도 함께 저장 (내 계정에서만 보임, 파일당 5 MB까지)</label></div>
+</section>
+<div class="grid">
+<section>
+<h2>1. 시료와 G 인자</h2>
+<div class="row">
+ <div><label for="material">재료</label><select id="material"><option value="">선택</option><option>LN</option><option>BTO</option><option>KTN</option><option value="other">기타</option></select></div>
+ <div><label for="form">형태</label><select id="form"><option value="">선택</option><option value="bulk">벌크</option><option value="film">박막</option></select></div>
+</div>
+<div id="angleBox"><label for="angle">전극 각도 (결정축 기준, 박막)</label><select id="angle"><option value="">선택</option><option value="45">45°</option><option value="90">90°</option><option value="other">기타</option></select></div>
+<p class="sub" style="margin:8px 0 0">G는 표에서만 정합니다: LN z-cut 벌크 r22 = 2, BTO 박막 45° = 1, 90° = 0.5. 표 밖 조합은 S3로 멈춥니다.</p>
+<label for="lam">파장 λ (nm)</label><input id="lam" inputmode="decimal" placeholder="예: 632.8">
+<div class="row">
+ <div><label for="n">굴절률 n</label><input id="n" inputmode="decimal"></div>
+ <div><label for="dn">n 오차 (절대값)</label><input id="dn" inputmode="decimal" placeholder="예: 0.02"></div>
+</div>
+<div class="row">
+ <div><label for="d">두께 d (광경로)</label><input id="d" inputmode="decimal"></div>
+ <div><label for="dUnit">d 단위</label><select id="dUnit"><option value="">선택</option><option value="1e-9">nm</option><option value="1e-6">µm</option><option value="1e-3">mm</option></select></div>
+ <div><label for="dRel">d 오차 (%)</label><input id="dRel" inputmode="decimal" placeholder="벌크 2, 박막 5"></div>
+</div>
+</section>
+<section>
+<h2>2. 전극과 전계 모델</h2>
+<label for="model">전극 종류</label>
+<select id="model"><option value="">선택</option><option value="wire">구리선 (도선 모델 1/g_eff)</option><option value="coplanar">증착 coplanar (0.64/g)</option><option value="calibrated">LN 기준 보정 κ (κ/g)</option><option value="Vg">V/g 기준값만</option></select>
+<div class="row">
+ <div><label for="g">전극 간격 g (cm)</label><input id="g" inputmode="decimal"></div>
+ <div id="gDefBox"><label for="gDef">g의 정의</label><select id="gDef"><option value="">선택</option><option value="center">선 중심 간</option><option value="gap">빈 간격</option></select></div>
+</div>
+<div class="row" id="wireBox">
+ <div><label for="size">선 크기 (mm)</label><input id="size" inputmode="decimal"></div>
+ <div><label for="sizeDef">선 크기 정의</label><select id="sizeDef"><option value="">선택</option><option value="diameter">지름</option><option value="radius">반지름</option></select></div>
+</div>
+<div class="row" id="kappaBox">
+ <div><label for="kappa">κ (실측)</label><input id="kappa" inputmode="decimal"></div>
+ <div><label for="dkappa">κ 오차 (상대)</label><input id="dkappa" inputmode="decimal" placeholder="예: 0.2"></div>
+</div>
+<h2 style="margin-top:16px">3. 피팅 결과 <span style="font-weight:400;color:var(--muted);font-size:.875rem">원시 데이터를 올렸으면 자동으로 채워짐</span></h2>
+<div class="row">
+ <div><label for="slope">slope (V/Vrms)</label><input id="slope" inputmode="decimal" placeholder="예: 1.39814e-4"></div>
+ <div><label for="se">slope se (V/Vrms)</label><input id="se" inputmode="decimal"></div>
+</div>
+<div class="row">
+ <div><label for="dvdth">|dV/dθ|θ₀ (V/rad)</label><input id="dvdth" inputmode="decimal"></div>
+ <div><label for="dvRel">dV/dθ 오차 (%)</label><input id="dvRel" inputmode="decimal" placeholder="예: 1"></div>
+</div>
+</section>
+</div>
+<button type="submit">계산</button>
+</form>
+<section id="out" style="margin-top:16px" aria-live="polite"><p class="sub" style="margin:0">값을 넣고 계산을 누르세요.</p></section>
+<section id="hist" style="margin-top:16px">
+<h2>내 계산 기록</h2>
+<p class="sub" id="histStatus" style="margin:0">불러오는 중…</p>
+<p id="histLogin" class="hide" style="margin:8px 0 0"><button type="button" id="histLoginBtn" style="margin:0">로그인하고 기록 저장하기</button></p>
+<div class="histWrap"><table id="histTable" class="hide"><thead><tr><th>시각</th><th>재료·형태</th><th>전극</th><th>r_eff (pm/V)</th><th>원시 파일</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+<footer>원시 데이터 피팅(fit.js)은 engine.py의 <code>fit_sweep</code>·<code>fit_analyzer</code>·<code>normalization</code>을, r_eff 계산은 <code>e_per_volt</code>·<code>reff</code>를 그대로 옮겼습니다. 더 자세한 점검(잔차 그래프, 비율법 등)은 Claude 스킬(pockels-reff-calc)이 담당합니다.</footer>
+</main>
+
+<script id="calc">
+// engine.py e_per_volt·reff, engine_v31.py g_factor·wire_geometry를 그대로 옮김 (식 변경 없음)
+const G_TABLE = {'LN|bulk|': 2, 'BTO|film|45': 1, 'BTO|film|90': 0.5};
+
+function gFactor(material, form, angle) {
+  const miss = [];
+  if (!material) miss.push('재료');
+  if (!form) miss.push('형태(벌크/박막)');
+  if (form === 'film' && !angle) miss.push('전극 각도(결정축 기준)');
+  if (miss.length) return [null, ['S1: G를 정할 항목 없음 ' + miss.join(', ')]];
+  const key = material + '|' + form + '|' + (form === 'bulk' ? '' : angle);
+  if (!(key in G_TABLE)) return [null, ['S3: (' + key.replace(/\|/g, ', ') + ') 조합은 G 표에 없음 → 기여 성분 판정 먼저']];
+  return [G_TABLE[key], []];
+}
+
+function wireGeometry(g, size, gDef, sizeDef) {
+  const a = sizeDef === 'diameter' ? size / 2 : size;
+  return [gDef === 'gap' ? g + 2 * a : g, a];
+}
+
+function ePerVolt(model, o) {
+  if (model === 'wire') {
+    const L = Math.log(o.D / o.a);
+    return [2 / (o.D * L), [(L + 1) / L * 0.05, 0.10 / L]];
+  }
+  if (model === 'coplanar') return [0.64 / o.g, [0.05, 0.20]];
+  if (model === 'calibrated') return [o.kappa / o.g, [0.05, o.dkappa === undefined ? 0.2 : o.dkappa]];
+  return [1 / o.g, [0.05]];
+}
+
+function reff(fit, norm, lam, n, d, G, EV, evRel, dRel, nAbs) {
+  const K = fit.slope / norm.Vmod;
+  const r = K * lam / (G * Math.PI * d * n ** 3 * EV);
+  const rel = Math.sqrt((fit.se / fit.slope) ** 2 + norm.rel ** 2 + dRel ** 2 +
+    evRel.reduce((s, x) => s + x * x, 0) + (3 * nAbs / n) ** 2);
+  return [r * 1e12, r * rel * 1e12, K];
+}
+
+const LABELS = {material: '재료', form: '형태', angle: '전극 각도', lam: '파장 λ', n: '굴절률 n', dn: 'n 오차',
+  d: '두께 d', dUnit: 'd 단위', dRel: 'd 오차', model: '전극 종류', g: '전극 간격 g', gDef: 'g의 정의',
+  size: '선 크기', sizeDef: '선 크기 정의', kappa: 'κ', dkappa: 'κ 오차', slope: 'slope', se: 'slope se',
+  dvdth: '|dV/dθ|θ₀', dvRel: 'dV/dθ 오차'};
+const NUM = ['lam', 'n', 'dn', 'd', 'dRel', 'g', 'size', 'kappa', 'dkappa', 'slope', 'se', 'dvdth', 'dvRel', 'dUnit'];
+
+function requiredFields(inp) {
+  const req = ['material', 'form', 'lam', 'n', 'dn', 'd', 'dUnit', 'dRel', 'model', 'g', 'slope', 'se', 'dvdth', 'dvRel'];
+  if (inp.form === 'film') req.splice(2, 0, 'angle');
+  if (inp.model === 'wire') req.push('gDef', 'size', 'sizeDef');
+  if (inp.model === 'calibrated') req.push('kappa', 'dkappa');
+  return req;
+}
+
+// inp: 화면 입력 그대로(문자열). 반환: {ok:false, missing, notes} 또는 {ok:true, ...결과}
+function compute(raw) {
+  const inp = {}, bad = [];
+  for (const k in raw) inp[k] = typeof raw[k] === 'string' ? raw[k].trim() : raw[k];
+  const missing = requiredFields(inp).filter(k => inp[k] === '' || inp[k] === undefined || inp[k] === null);
+  for (const k of requiredFields(inp)) {
+    if (missing.includes(k) || !NUM.includes(k)) continue;
+    const v = Number(inp[k]);
+    if (!isFinite(v) || (v <= 0 && !['dn', 'se', 'dRel', 'dvRel', 'dkappa'].includes(k)) || v < 0) bad.push(k);
+  }
+  if (missing.length || bad.length) {
+    const notes = [];
+    if (missing.length) notes.push('S1: 빈 칸 ' + missing.map(k => LABELS[k]).join(', ') + ' → 계산하지 않음');
+    if (bad.length) notes.push('S1: 숫자가 아니거나 범위 밖 ' + bad.map(k => LABELS[k]).join(', '));
+    return {ok: false, missing: missing.concat(bad), notes};
+  }
+  const x = k => Number(inp[k]);
+  const [G, gNotes] = gFactor(inp.material, inp.form, inp.angle);
+  if (G === null) return {ok: false, missing: [], notes: gNotes};
+  const lam = x('lam') * 1e-9, n = x('n'), d = x('d') * x('dUnit'), g = x('g') * 1e-2;
+  const fit = {slope: x('slope'), se: x('se')};
+  const norm = {Vmod: x('dvdth') / 2, rel: x('dvRel') / 100};
+  const dRel = x('dRel') / 100, nAbs = x('dn');
+  let EV, evRel, geff = null, D = null, a = null;
+  if (inp.model === 'wire') {
+    [D, a] = wireGeometry(g, x('size') * 1e-3, inp.gDef, inp.sizeDef);
+    if (!(D > a)) return {ok: false, missing: ['size'], notes: ['S1: 선 크기가 간격보다 커서 도선 모델을 쓸 수 없음']};
+    [EV, evRel] = ePerVolt('wire', {D, a});
+    geff = D * Math.log(D / a) / 2;
+  } else {
+    [EV, evRel] = ePerVolt(inp.model, {g, kappa: x('kappa'), dkappa: x('dkappa')});
+  }
+  const [r, u, K] = reff(fit, norm, lam, n, d, G, EV, evRel, dRel, nAbs);
+  const [EVg, evgRel] = ePerVolt('Vg', {g});
+  const [rVg, uVg] = reff(fit, norm, lam, n, d, G, EVg, evgRel, dRel, nAbs);
+  const grade = {wire: '모델 보정값', coplanar: '모델 보정값', calibrated: '측정 보정값', Vg: '겉보기값'}[inp.model];
+  const gradeNote = {wire: '접촉 효과 미반영, 실제 값은 이보다 클 수 있음', coplanar: '접촉 효과 미반영, 실제 값은 이보다 클 수 있음',
+    calibrated: '같은 날·같은 전극 방식의 LN 기준 측정으로 정한 κ일 때만 유효', Vg: 'E = V/g, 모델·보정 없음, 하한 성격'}[inp.model];
+  const notes = [];
+  if (inp.material === 'LN' && inp.form === 'bulk' && inp.model !== 'wire' && inp.model !== 'calibrated')
+    notes.push('LN 벌크는 구리선 모델 또는 κ 보정을 권장 (V/g는 균일 전계 가정)');
+  return {ok: true, G, r, u, rVg, uVg, K, EV, geff, D, a, grade, gradeNote, notes,
+    formula: 'r_eff = K·λ / (G·π·d·n³·(E/V)),  K = slope / (|dV/dθ|θ₀ / 2)'};
+}
+if (typeof module !== 'undefined') module.exports = {compute, gFactor, wireGeometry, ePerVolt, reff, requiredFields};
+</script>
+
+<script>
+if (typeof document !== 'undefined') {
+  const ids = Object.keys(LABELS), $ = id => document.getElementById(id);
+  const sync = () => {
+    $('angleBox').classList.toggle('hide', $('form').value !== 'film');
+    $('wireBox').classList.toggle('hide', $('model').value !== 'wire');
+    $('gDefBox').classList.toggle('hide', $('model').value !== 'wire');
+    $('kappaBox').classList.toggle('hide', $('model').value !== 'calibrated');
+  };
+  ['form', 'model'].forEach(id => $(id).addEventListener('change', sync)); sync();
+  const fmt = (v, p = 4) => Number(v.toPrecision(p)).toString();
+  $('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const raw = {}; ids.forEach(id => raw[id] = $(id).value);
+    if (raw.form !== 'film') raw.angle = '';
+    const res = compute(raw), out = $('out');
+    ids.forEach(id => $(id).classList.remove('missing'));
+    if (!res.ok) {
+      res.missing.forEach(id => $(id) && $(id).classList.add('missing'));
+      out.innerHTML = '<h2>계산하지 않음</h2>' + res.notes.map(t => `<div class="msg bad">${t}</div>`).join('');
+      return;
+    }
+    const rows = [
+      ['r_eff', `${fmt(res.r)} ± ${fmt(res.u, 2)} pm/V`],
+      ['V/g 기준값 (E = V/g)', `${fmt(res.rVg)} ± ${fmt(res.uVg, 2)} pm/V`],
+      ['결과 등급', `${res.grade}: ${res.gradeNote}`],
+      ['G', res.G],
+      ['g_eff', res.geff === null ? '해당 없음 (도선 모델 아님)' : `${fmt(res.geff * 100)} cm (D ${fmt(res.D * 1e3)} mm, a ${fmt(res.a * 1e3)} mm)`],
+      ['E/V', `${fmt(res.EV)} 1/m`],
+      ['K', `${fmt(res.K)} rad/Vrms`],
+      ['사용한 식', `<code>${res.formula}</code>`]];
+    out.innerHTML = `<h2>결과</h2><div class="big">${fmt(res.r)} ± ${fmt(res.u, 2)} pm/V</div>` +
+      res.notes.map(t => `<div class="msg warn">${t}</div>`).join('') +
+      '<table>' + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + '</table>';
+    if (window.saveCalc) window.saveCalc(raw, res);
+  });
+}
+</script>
+<script>
+// 원시 데이터 올리기: fit.js(엔진 피팅을 옮긴 것)로 피팅해 3번 칸을 채운다. 계산 식(script#calc)은 그대로.
+if (typeof document !== 'undefined' && window.RawFit) (function () {
+  const F = window.RawFit, $ = id => document.getElementById(id);
+  const fmt = (v, p = 4) => Number(Number(v).toPrecision(p)).toString();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const state = {fit: null, sine: null, anaData: null, anaName: '', vRows: null, vName: '', vFile: null, aFile: null};
+  window.RawState = {
+    blocksSave: () => !!(state.fit && state.fit.S4 && $('slope').value === $('slope').dataset.auto),
+    files: () => [state.vFile && state.fit && {file: state.vFile, kind: 'voltage'}, state.aFile && state.sine && {file: state.aFile, kind: 'analyzer'}].filter(Boolean)};
+  const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const msg = (t, cls) => `<div class="msg ${cls}">${esc(t)}</div>`;
+
+  function setField(id, val, on) {
+    const el = $(id); el.value = on ? String(val) : ''; el.classList.toggle('auto', !!on); el.classList.remove('missing');
+    el.dataset.auto = on ? el.value : '';
+  }
+  ['slope', 'se', 'dvdth', 'dvRel'].forEach(id => $(id).addEventListener('input', e => {
+    if (e.target.dataset.auto && e.target.value !== e.target.dataset.auto) e.target.classList.remove('auto');
+  }));
+
+  async function readRows(file) {
+    const isX = /\.xlsx?$/i.test(file.name);
+    const buf = await file.arrayBuffer(), head = new Uint8Array(buf.slice(0, 2));
+    if ((head[0] === 0x50 && head[1] === 0x4b) || isX) {
+      if (!window.XLSX) throw new Error('엑셀을 읽는 도구를 불러오지 못했습니다. CSV로 저장해 올려 주세요.');
+      const wb = XLSX.read(buf, {type: 'array'}), ws = wb.Sheets[wb.SheetNames[0]];
+      return {fmt: 'xlsx', rows: XLSX.utils.sheet_to_json(ws, {header: 1, raw: true, defval: null})};
+    }
+    return {fmt: 'csv', rows: F.parseCSV(new TextDecoder('utf-8').decode(buf))};
+  }
+
+  function plot(canvas, pts, line, opts) {
+    const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, L = 58, R = 12, T = 12, B = 34;
+    const xs = pts.map(p => p[0]).concat(line.map(p => p[0])), ys = pts.map(p => p[1]).concat(line.map(p => p[1]));
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (opts.zero) { x0 = Math.min(0, x0); y0 = Math.min(0, y0); }
+    const py = (y1 - y0) * 0.06 || 1; y0 -= py; y1 += py;
+    const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+    ctx.clearRect(0, 0, W, H); ctx.font = '12px "IBM Plex Mono", monospace'; ctx.fillStyle = tok('--muted'); ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const yv = y0 + (y1 - y0) * i / 4, xv = x0 + (x1 - x0) * i / 4;
+      ctx.beginPath(); ctx.moveTo(L, Y(yv)); ctx.lineTo(W - R, Y(yv)); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText(fmt(yv * opts.ys, 3), L - 6, Y(yv) + 4);
+      ctx.textAlign = 'center'; ctx.fillText(fmt(xv, 3), X(xv), H - B + 16);
+    }
+    ctx.fillText(opts.xl, L + (W - L - R) / 2, H - 4);
+    ctx.save(); ctx.translate(12, T + (H - T - B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(opts.yl, 0, 0); ctx.restore();
+    ctx.fillStyle = tok('--fg'); for (const p of pts) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), opts.r || 2, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = tok('--bad'); ctx.lineWidth = 2; ctx.beginPath(); line.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke();
+    if (opts.mark !== undefined) { ctx.strokeStyle = tok('--accent'); ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(opts.mark), T); ctx.lineTo(X(opts.mark), H - B); ctx.stroke(); ctx.setLineDash([]); }
+  }
+
+  const fileLine = (name, which) => `<div class="fileline"><code title="${esc(name)}">${esc(name)}</code><button type="button" data-clear="${which}">지우기</button></div>`;
+
+  // ---------- 전압 sweep ----------
+  function runSweep(rows, name, map) {
+    const out = $('outV'); let html = fileLine(name, 'V');
+    try {
+      let use = rows;
+      if (map) { use = rows.map((r, i) => i === 0 ? r.map((h, j) => j === map.V ? 'V' : j === map.X ? 'X' : j === map.Y ? 'Y' : '_' + h) : r); }
+      const d = F.loadSweep(use), f = F.fitSweep(d), flags = F.checkSweep(d).concat(f.flags);
+      const S4 = f.R2 < 0.99 || f.SNR < 35;
+      state.fit = Object.assign(f, {S4});
+      setField('slope', Number(f.slope.toPrecision(8)), true); setField('se', Number(f.se.toPrecision(6)), true);
+      const cross = f.matSlope ? (f.slope / f.matSlope - 1) * 100 : null;
+      html += `<div class="stats"><div><small>점 수</small><b>${f.N}</b></div><div><small>V 범위</small><b>${fmt(Math.min(...f.V), 2)}–${fmt(Math.max(...f.V), 3)}</b></div>` +
+        `<div><small>slope</small><b>${fmt(f.slope)}</b></div><div><small>R²</small><b>${f.R2.toFixed(4)}</b></div><div><small>SNR</small><b>${fmt(f.SNR, 3)}</b></div><div><small>위상 φ</small><b>${f.phi.toFixed(1)}°</b></div></div>`;
+      html += '<canvas class="rawplot" id="cvV" width="640" height="240" aria-label="EO signal versus drive voltage with fit"></canvas>';
+      if (cross !== null) html += msg(`MATLAB R_EO_signed 기울기와 ${cross >= 0 ? '+' : ''}${cross.toFixed(2)}% 차이${Math.abs(cross) > 1 ? ' → 1% 초과, 원본 확인 필요' : ' (1% 이내)'}`, Math.abs(cross) > 1 ? 'warn' : '');
+      if (S4) html += msg(`S4: R² ${f.R2.toFixed(4)} 또는 SNR ${fmt(f.SNR, 3)}가 기준(R² ≥ 0.99, SNR ≥ 35) 미달 → 계산하면 결과 대신 상한만 보고합니다`, 'bad');
+      flags.forEach(t => html += msg(t, /^S\d/.test(t) ? 'bad' : 'warn'));
+      out.innerHTML = html;
+      plot($('cvV'), f.V.map((v, i) => [v, f.S[i]]), [[0, 0], [Math.max(...f.V), f.slope * Math.max(...f.V)]], {xl: 'Drive voltage (Vrms)', yl: 'EO signal S (µVrms)', ys: 1e6, zero: true});
+      $('dropV').classList.add('done');
+    } catch (e) {
+      state.fit = null; setField('slope', '', false); setField('se', '', false); $('dropV').classList.remove('done');
+      html += msg(e.message, 'bad');
+      if (/열 없음/.test(e.message) && rows.length) {
+        const opts = rows[0].map((h, j) => `<option value="${j}">${esc(h || '(열 ' + (j + 1) + ')')}</option>`).join('');
+        html += `<div class="colmap"><p class="hint" style="margin:0 0 4px">열 이름이 달라 자동으로 찾지 못했습니다. 각 값이 들어 있는 열을 직접 골라 주세요.</p><div class="row">` +
+          ['V', 'X', 'Y'].map(k => `<div><label for="map${k}">${{V: '구동 전압 V (Vrms)', X: 'X 원신호 (Vrms)', Y: 'Y 원신호 (Vrms)'}[k]}</label><select id="map${k}"><option value="">선택</option>${opts}</select></div>`).join('') +
+          '</div><button type="button" id="mapGo">이 열로 피팅</button></div>';
+      }
+      out.innerHTML = html;
+      const go = $('mapGo');
+      if (go) go.addEventListener('click', () => {
+        const m = {V: $('mapV').value, X: $('mapX').value, Y: $('mapY').value};
+        if (Object.values(m).some(v => v === '')) { $('outV').querySelector('.hint').textContent = '세 열을 모두 골라야 피팅합니다.'; return; }
+        runSweep(rows, name, {V: +m.V, X: +m.X, Y: +m.Y});
+      });
+    }
+  }
+
+  async function onVoltage(file) {
+    try {
+      const {fmt: ft, rows} = await readRows(file);
+      if (ft === 'xlsx') {
+        const id = F.identify(rows, 'xlsx', file.name);
+        state.fit = null; setField('slope', '', false); setField('se', '', false);
+        $('outV').innerHTML = fileLine(file.name, 'V') + msg(`S1: 전압 sweep 자리에 엑셀 파일이 옴 (내용: ${id.kind}). MATLAB CSV가 필요합니다.`, 'bad') +
+          (id.kind === 'analyzer_sweep' ? msg('이 파일은 검광자 sweep으로 보입니다. 오른쪽 칸에 올려 주세요.', 'warn') : '');
+        return;
+      }
+      const id = F.identify(rows, 'csv', file.name);
+      if (id.kind === 'analyzer_sweep') {
+        $('outV').innerHTML = fileLine(file.name, 'V') + msg('이 파일은 검광자 sweep(각도·PD 전압)으로 보입니다. 오른쪽 칸에 올려 주세요.', 'bad'); return;
+      }
+      state.vFile = file; runSweep(rows, file.name);
+      id.notes.forEach(t => $('outV').insertAdjacentHTML('beforeend', msg(t, 'warn')));
+    } catch (e) { $('outV').innerHTML = fileLine(file.name, 'V') + msg(e.message, 'bad'); }
+  }
+
+  // ---------- 검광자 sweep ----------
+  function applyTheta() {
+    const s = state.sine, t = $('theta0').value.trim(), box = $('normOut');
+    if (!s) return;
+    if (t === '' || !isFinite(Number(t))) {
+      setField('dvdth', '', false); setField('dvRel', '', false);
+      box.innerHTML = msg('S1: 작동각 θ₀ 필요 (전압 sweep을 잴 때의 검광자 각도). 추측해서 채우지 않습니다.', 'bad');
+      drawA(); return;
+    }
+    const nm = F.normFromSine(s, Number(t));
+    setField('dvdth', Number(nm.dvdth.toPrecision(8)), true); setField('dvRel', Number((nm.rel * 100).toPrecision(5)), true);
+    box.innerHTML = `<div class="stats"><div><small>|dV/dθ|θ₀</small><b>${fmt(nm.dvdth)} V/rad</b></div><div><small>최대 기울기</small><b>${fmt(nm.smax)} V/rad</b></div><div><small>오차 (dA/A)</small><b>${fmt(nm.rel * 100, 3)}%</b></div></div>` +
+      nm.notes.map(n => msg(n, 'warn')).join('');
+    drawA(Number(t));
+  }
+  function drawA(mark) {
+    const s = state.sine, [th, v] = state.anaData, x0 = Math.min(...th), x1 = Math.max(...th), line = [];
+    for (let i = 0; i <= 200; i++) { const x = x0 + (x1 - x0) * i / 200; line.push([x, s.y0 + s.A * Math.sin(Math.PI * (x - s.xc) / s.w)]); }
+    plot($('cvA'), th.map((t, i) => [t, v[i]]), line, {xl: 'Analyzer angle (deg)', yl: 'V_PD (V)', ys: 1, r: 3, mark});
+  }
+  async function onAnalyzer(file) {
+    const out = $('outA');
+    try {
+      const {fmt: ft, rows} = await readRows(file), id = F.identify(rows, ft, file.name);
+      if (id.kind !== 'analyzer_sweep') {
+        state.sine = null; setField('dvdth', '', false); setField('dvRel', '', false); $('dropA').classList.remove('done');
+        out.innerHTML = fileLine(file.name, 'A') + msg(id.kind === 'voltage_sweep' ? '이 파일은 전압 sweep CSV로 보입니다. 왼쪽 칸에 올려 주세요.'
+          : 'S1: 각도(°)와 PD 전압 두 열을 찾지 못했습니다. 각도는 8점 이상, 오름차순, 90° 이상 범위여야 하고 사인 피팅 R²가 0.9를 넘어야 합니다.', 'bad');
+        return;
+      }
+      const s = id.ana.fit, q = [];
+      state.sine = s; state.aFile = file; state.anaData = [id.ana.th, id.ana.v];
+      for (let k = -8; k <= 8; k++) { const t = s.xc + k * s.w; if (t >= Math.min(...id.ana.th) && t <= Math.max(...id.ana.th)) q.push(t.toFixed(1) + '°'); }
+      out.innerHTML = fileLine(file.name, 'A') +
+        `<div class="stats"><div><small>점 수</small><b>${id.ana.th.length}</b></div><div><small>A</small><b>${fmt(s.A)} V</b></div><div><small>y₀</small><b>${fmt(s.y0)} V</b></div>` +
+        `<div><small>x_c</small><b>${fmt(s.xc)}°</b></div><div><small>w</small><b>${fmt(s.w)}°</b></div><div><small>R²</small><b>${s.R2.toFixed(4)}</b></div></div>` +
+        '<canvas class="rawplot" id="cvA" width="640" height="240" aria-label="PD voltage versus analyzer angle with sine fit"></canvas>' +
+        `<div class="th0row"><div><label for="theta0">작동각 θ₀ (°) <span style="color:var(--bad)">필수</span></label><input id="theta0" inputmode="decimal" placeholder="전압 sweep 때 검광자 각도"></div></div>` +
+        `<p class="hint">기울기가 가장 큰 각(quadrature)은 ${q.join(', ') || '범위 밖'} 입니다. 실제로 쓴 각을 넣어 주세요.</p><div id="normOut"></div>` +
+        id.notes.map(n => msg(n, 'warn')).join('');
+      $('theta0').addEventListener('input', applyTheta);
+      $('dropA').classList.add('done'); applyTheta();
+    } catch (e) { out.innerHTML = fileLine(file.name, 'A') + msg(e.message, 'bad'); }
+  }
+
+  // ---------- 파일 선택, 끌어다 놓기, 지우기 ----------
+  [['V', onVoltage], ['A', onAnalyzer]].forEach(([k, fn]) => {
+    const input = $('file' + k), drop = $('drop' + k);
+    input.addEventListener('change', () => { if (input.files[0]) fn(input.files[0]); });
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) fn(f); });
+  });
+  document.addEventListener('click', e => {
+    const k = e.target.dataset && e.target.dataset.clear; if (!k) return;
+    $('out' + k).innerHTML = ''; $('file' + k).value = ''; $('drop' + k).classList.remove('done');
+    if (k === 'V') { state.vFile = null; state.fit = null; setField('slope', '', false); setField('se', '', false); }
+    else { state.aFile = null; state.sine = null; setField('dvdth', '', false); setField('dvRel', '', false); }
+  });
+
+  // ---------- S4: 업로드한 피팅이 기준 미달이면 결과 대신 상한만 ----------
+  $('f').addEventListener('submit', () => {
+    const f = state.fit;
+    if (!f || !f.S4 || $('slope').value !== $('slope').dataset.auto) return;
+    const raw = {}; Object.keys(LABELS).forEach(id => raw[id] = $(id).value);
+    if (raw.form !== 'film') raw.angle = '';
+    raw.slope = String(f.slope + 2 * f.se);
+    const res = compute(raw); if (!res.ok) return;
+    $('out').innerHTML = '<h2>계산하지 않음 (S4)</h2>' +
+      msg(`S4: 전압 sweep 피팅이 판정 기준 미달 (R² ${f.R2.toFixed(4)}, SNR ${fmt(f.SNR, 3)}; 기준 R² ≥ 0.99, SNR ≥ 35)`, 'bad') +
+      `<p>대신 상한만 보고합니다: <b>r_eff &lt; ${fmt(res.r)} pm/V</b> (slope + 2·se로 계산)</p>`;
+  });
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<script src="history.js"></script>
+</body>
+</html>
