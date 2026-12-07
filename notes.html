@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>주의사항 · Pockels r_eff</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--fg:#1d1d1b;--muted:#66665f;--line:#d9d9d3;--accent:#1f5fae;--warn:#a5520b;--bad:#b3261e;--ok:#1e7a3c;
+--table:#17202c;--table-hole:#2a3646;--table-fg:#e9edf3;--table-muted:#b4bfcd;--f-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98;--table:#0d131b;--table-hole:#212b38}}
+:root[data-theme="dark"]{--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98;--table:#0d131b;--table-hole:#212b38}
+@media (prefers-contrast:more){:root{--muted:#3f413d;--line:#8d8f88}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--f-text)}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.75rem;letter-spacing:-.01em;margin:0 0 6px}
+h2{font-size:1.2rem;margin:0 0 10px}
+h3{font-size:1rem;margin:14px 0 6px}
+p.sub{color:var(--muted);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+a{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{text-align:left;color:var(--muted);font-weight:500;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{border-top:1px solid var(--line);padding:6px 6px;vertical-align:top}
+.tw{overflow-x:auto}
+code,.mono{font-family:var(--f-mono);font-size:.88rem;word-break:break-all}
+.msg{padding:8px 12px;border-radius:8px;margin:8px 0;border:1px solid var(--line)}
+.msg.bad{border-color:var(--bad);color:var(--bad)}.msg.warn{border-color:var(--warn);color:var(--warn)}.msg.ok{border-color:var(--ok)}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.steps li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.steps b{display:block;margin-bottom:4px}
+.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin:4px 8px 4px 0;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600;background:var(--bg)}
+.ex{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:12px}
+.ex h3{margin-top:0}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted);margin-left:6px;vertical-align:middle}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:10px;background:var(--accent);color:var(--card);font-weight:600;text-decoration:none;margin-top:8px}
+footer{margin-top:24px;color:var(--muted);font-size:.88rem}
+.site{position:sticky;top:0;z-index:5;background:var(--table);color:var(--table-fg);border-bottom:1px solid var(--table-hole)}
+.site .in{max-width:980px;margin:0 auto;padding:6px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-weight:700;margin-right:auto;color:inherit;text-decoration:none}.brand small{font-family:var(--f-mono);font-weight:400;color:var(--table-muted);margin-left:8px;font-size:.8125rem}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;color:var(--table-fg);text-decoration:none;font-size:.9375rem;font-weight:500}
+.tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
+.tabs a:not([aria-current]):hover{background:var(--table-hole)}
+.site a:focus-visible{outline:3px solid var(--table-fg);outline-offset:3px}
+@media (max-width:760px){.site .in{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 7px;font-size:.875rem}}
+</style>
+</head>
+<body>
+<header class="site"><div class="in"><a class="brand" href="index.html"><span>Pockels r<sub>eff</sub></span><small>Sénarmont · 633 nm</small></a>
+<nav class="tabs" aria-label="페이지"><a href="index.html">홈</a><a href="start.html">시작하기</a><a href="principle.html">측정 원리</a><a href="calc.html"><span>r<sub>eff</sub> 계산</span></a><a href="notes.html" aria-current="page">주의사항</a></nav><div class="acct" id="acct"></div></div></header>
+<main>
+<h1>주의사항</h1>
+<p class="sub">이 사이트를 만들 때 AI를 어떻게 썼는지, 내 데이터가 어디에 저장되는지, 오류가 났을 때 무엇을 하면 되는지 정리했습니다.</p>
+
+<section id="ai">
+<h2>AI 사용과 출처</h2>
+<div class="tw"><table>
+<tr><th>부분</th><th>만든 방법</th><th>근거·출처</th></tr>
+<tr><td>계산 식 (r<sub>eff</sub>, 전계 모델, 불확도)</td><td>중간 프로젝트의 Python 엔진(engine.py v3.1)을 Claude(Anthropic)가 JavaScript로 옮기고, 제작자가 기준 사례로 대조</td><td>LNO 벌크 5.244 ± 0.389, BTO 박막 45° V/g 545.8 pm/V 등 6개 사례가 엔진과 같은 값 (회귀 시험)</td></tr>
+<tr><td>원시 데이터 피팅 (fit.js)</td><td>engine.py의 fit_sweep·fit_analyzer를 Claude가 옮김</td><td>같은 식, 식 변경 없음</td></tr>
+<tr><td>측정 원리 페이지</td><td>제작자의 발표 자료(1~16쪽)를 바탕으로 Claude가 정리, 제작자가 확인</td><td>제작자 연구실 자료</td></tr>
+<tr><td>화면 디자인·문구, 로그인·기록 기능</td><td>Claude가 시안을 만들고 제작자가 승인한 뒤 반영</td><td>GitHub PR 기록</td></tr>
+<tr><td>합성 예시 파일</td><td>정해 둔 참값(slope 1.4e-4, 위상 30°)에 난수 잡음을 더해 코드로 생성</td><td>실측 아님</td></tr>
+</table></div>
+<h3>코드에 정해 둔 가정값</h3>
+<p>아래 값은 측정이 아니라 가정입니다. 결과의 불확도 기여도에서 "가정값" 표시로 구분됩니다.</p>
+<ul>
+<li>G 인자 표: LN z-cut 벌크 r22 = 2, BTO 박막 45° = 1, 90° = 0.5 (그 밖의 조합은 계산하지 않음)</li>
+<li>도선 모델: 전극 치수 오차 5%, 모델 근사 오차 10%/ln(D/a)</li>
+<li>coplanar: 계수 0.64, 그 오차 20%, 간격 오차 5%</li>
+<li>V/g, κ 보정: 간격 오차 5%</li>
+<li>판정 기준: R² ≥ 0.99, SNR ≥ 35 (미달이면 S4로 상한만 보고)</li>
+</ul>
+</section>
+
+<section id="privacy">
+<h2>권한과 개인정보</h2>
+<div class="tw"><table>
+<tr><th>무엇</th><th>어디에</th><th>누가 볼 수 있나</th></tr>
+<tr><td>올린 원시 파일의 피팅</td><td>내 브라우저 안에서만 계산</td><td>나만 (서버로 보내지 않음)</td></tr>
+<tr><td>입력하던 값 (자동 저장)</td><td>이 기기의 브라우저 저장소</td><td>이 기기를 쓰는 사람. 공용 PC에서는 계산 후 "입력 지우기"를 누르세요</td></tr>
+<tr><td>로그인 정보</td><td>Supabase 인증 (이메일 주소만)</td><td>사이트 관리자(제작자)</td></tr>
+<tr><td>계산 기록</td><td>Supabase 데이터베이스</td><td>본인만 (행 단위 권한, RLS). 언제든 삭제 가능</td></tr>
+<tr><td>원시 파일 (선택)</td><td>"원시 파일도 함께 저장"을 켰을 때만 비공개 저장소</td><td>본인만. 기록을 지우면 파일도 지워짐</td></tr>
+</table></div>
+<p>연구실 기밀이나 공개할 수 없는 데이터는 올리지 않는 것을 권합니다. 로그인하지 않아도 계산은 모두 됩니다. 저장소(GitHub)는 공개이며 실측 데이터는 들어 있지 않습니다.</p>
+</section>
+
+<section id="recover">
+<h2>오류가 났을 때 (실패 복구)</h2>
+<div class="tw"><table>
+<tr><th>화면에 나온 것</th><th>뜻</th><th>할 일</th></tr>
+<tr><td>S1: 빈 칸 …</td><td>필수 값이 비어 있음</td><td>계산 버튼 위 "아직 넣어야 할 값" 목록을 눌러 그 칸으로 이동</td></tr>
+<tr><td>S1: 작동각 θ₀ 필요</td><td>검광자 파일만으로는 dV/dθ를 정할 수 없음</td><td>실험 노트에서 전압 sweep 때의 검광자 각도를 찾아 입력</td></tr>
+<tr><td>S1: 두 도선이 겹침/맞닿음</td><td>선 중심 간 거리가 지름 이하</td><td>g 단위(mm), g의 정의(선 중심 간/빈 간격), 선 크기 정의(지름/반지름) 확인</td></tr>
+<tr><td>S1: 피팅 불가 — 전압 변화 없음</td><td>파일의 전압 값이 3가지 미만</td><td>전압 sweep 파일이 맞는지, 다른 측정 파일을 올린 것은 아닌지 확인</td></tr>
+<tr><td>S1: 열 없음</td><td>열 이름이 달라 자동으로 못 찾음</td><td>화면에 나오는 선택 칸에서 전압·X·Y 열을 직접 고름</td></tr>
+<tr><td>측정 실패 값이 있는 행 n개 제외</td><td>빈 값·NaN·inf가 있는 행은 빼고 피팅</td><td>남은 점 수가 충분한지 확인 (8개 미만이면 S2)</td></tr>
+<tr><td>S2: …</td><td>점 수 부족, 과부하 의심, V_DC 변동</td><td>측정 조건 확인 후 다시 측정 권장 (계산은 되지만 신뢰도 낮음)</td></tr>
+<tr><td>S3: 조합은 G 표에 없음</td><td>재료·형태·각도 조합의 G를 모름</td><td>기여 성분 판정이 먼저 필요. 임의로 G를 넣지 않음</td></tr>
+<tr><td>S4: 판정 기준 미달</td><td>R² &lt; 0.99 또는 SNR &lt; 35</td><td>결과 대신 상한만 표시. 측정 잡음·전압 범위 확인</td></tr>
+<tr><td>로그인 메일이 안 옴 / 잠시 막힘</td><td>로그인 메일은 시간당 약 2통까지</td><td>받은 편지함·스팸함 확인, 1시간쯤 뒤 다시 시도. 로그인 없이도 계산 가능</td></tr>
+<tr><td>입력하던 값이 사라짐</td><td>시크릿 모드나 다른 브라우저에서는 자동 저장이 안 됨</td><td>같은 브라우저 사용, 또는 로그인해 계산 기록으로 저장</td></tr>
+<tr><td>예전 기록을 불러왔더니 g가 10배</td><td>v1.0 기록은 g를 cm로 저장</td><td>자동으로 mm로 바꿔 넣고 안내 문구를 띄움. 값이 이상하면 직접 확인</td></tr>
+</table></div>
+</section>
+
+<section id="limits">
+<h2>한계</h2>
+<ul>
+<li>도선·coplanar 결과는 전계 모델로 보정한 값이며 전극 접촉 효과는 반영하지 않습니다. 실제 값은 이보다 클 수 있습니다.</li>
+<li>합성 예시가 맞게 계산된다는 것은 코드가 식대로 동작한다는 뜻이지, 실제 측정의 정확도를 보장하지는 않습니다.</li>
+<li>Claude 스킬(pockels-reff-calc)은 잔차 그래프·비율법 등 더 자세한 점검을 하며, 사이트와 스킬의 버전 통일은 진행 중입니다.</li>
+</ul>
+</section>
+<footer>v1.1 (2026-12-08) · 문의: GitHub 저장소 <a href="https://github.com/JeonQuokka/PCC">JeonQuokka/PCC</a></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
