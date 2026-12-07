@@ -2,7 +2,7 @@
 // "원시 파일도 저장"을 켜면 올린 파일을 raw-data/<user_id>/ 에 함께 저장. 권한은 Supabase RLS가 막음.
 (function () {
   const $ = id => document.getElementById(id);
-  const ENGINE = 'engine_v31 (web 2026-12)';
+  const ENGINE = 'engine_v31 (web v1.1 2026-12-08)';
   const MODEL = {wire: '구리선', coplanar: 'coplanar', calibrated: 'κ 보정', Vg: 'V/g'};
   const FORM = {bulk: '벌크', film: '박막'};
   const fmt = v => v === null || v === undefined ? '' : Number(Number(v).toPrecision(4)).toString();
@@ -69,7 +69,12 @@
     function restore(inputs) {
       if (!inputs || typeof inputs !== 'object') return;
       for (const id in LABELS) if (id in inputs && $(id)) $(id).value = String(inputs[id]);
+      // v1.1부터 g는 mm. 단위 표시가 없는 예전 기록은 cm로 저장된 것이라 ×10 해서 넣음
+      const old = inputs.gUnit !== 'mm' && inputs.g !== '' && inputs.g !== undefined && inputs.g !== null && isFinite(Number(inputs.g));
+      if (old) $('g').value = String(Number((Number(inputs.g) * 10).toPrecision(12)));
       ['form', 'model'].forEach(id => $(id).dispatchEvent(new Event('change')));
+      if (window.PCCFlow) window.PCCFlow.changed();
+      if (old) status.textContent = `예전 기록이라 g를 cm(${inputs.g})에서 mm(${$('g').value})로 바꿔 넣었습니다.`;
       $('f').scrollIntoView({behavior: 'smooth'});
     }
 
@@ -99,7 +104,7 @@
       catch (e) { status.textContent = e.message + ' (계산 기록은 파일 없이 저장합니다)'; }
       const {error} = await db.from('reff_calcs').insert({
         material: raw.material, form: raw.form, model: raw.model,
-        r_eff: res.r, u: res.u, r_vg: res.rVg, u_vg: res.uVg, grade: res.grade, inputs: raw,
+        r_eff: res.r, u: res.u, r_vg: res.rVg, u_vg: res.uVg, grade: res.grade, inputs: Object.assign({}, raw, {gUnit: 'mm'}),
         engine: ENGINE, raw_files: rawFiles && rawFiles.length ? rawFiles : null});
       if (error) { status.textContent = '저장 실패: ' + error.message; return; }
       load();
