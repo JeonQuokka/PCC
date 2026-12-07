@@ -42,16 +42,20 @@
       const have = rows.length ? rows[0].join(', ') : '(빈 파일)';
       throw new Error('S1: 열 없음 [V, X, Y] (있는 열: ' + have + ')');
     }
-    const {idx, head} = cols, recs = []; let n0 = 0;
+    const {idx, head} = cols, recs = []; let n0 = 0, nInf = 0, nNaN = 0;
+    const isInf = c => c !== null && c !== undefined && (typeof c === 'number' ? !isFinite(c) && !isNaN(c) : /^[+-]?inf(inity)?$/i.test(String(c).trim()));
     for (const r of rows.slice(1)) {
       n0++;
       const o = {}; for (const k in idx) o[k] = num(r[idx[k]]);
-      if (isNaN(o.V) || isNaN(o.X) || isNaN(o.Y)) continue;
+      if (isNaN(o.V) || isNaN(o.X) || isNaN(o.Y)) {
+        if (['V', 'X', 'Y'].some(k => isInf(r[idx[k]]))) nInf++; else nNaN++;
+        continue;
+      }
       const ref = head.indexOf('R_EO_signed_Vrms'); if (ref >= 0) o.Rmat = num(r[ref]);
       recs.push(o);
     }
     recs.sort((a, b) => a.V - b.V);
-    return {recs, dropped: n0 - recs.length, has: k => k in idx, hasMat: head.includes('R_EO_signed_Vrms')};
+    return {recs, dropped: n0 - recs.length, nInf, nNaN, rows: n0, has: k => k in idx, hasMat: head.includes('R_EO_signed_Vrms')};
   }
 
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
@@ -66,7 +70,7 @@
   function checkSweep(d) {
     const flags = [], R = d.recs;
     if (R.length < 8) flags.push(`S2: 유효 점 ${R.length}개 < 8`);
-    if (d.dropped) flags.push(`측정 실패(NaN) ${d.dropped}개 제외`);
+    if (d.dropped) flags.push(`측정 실패 값이 있는 행 ${d.dropped}개 제외 (빈 값·NaN ${d.nNaN ?? d.dropped}개, inf ${d.nInf ?? 0}개)`);
     if (d.has('R')) {
       const r = R.map(o => Math.abs(o.R)), mx = Math.max(...r), top = r.filter(v => v >= 0.999 * mx).length;
       if (top >= 3) flags.push(`S2: 최댓값 근처 평탄 ${top}점 → 과부하(감도 초과) 의심`);
@@ -92,13 +96,17 @@
 
   function fitSweep(d) {
     const V = d.recs.map(o => o.V), X = d.recs.map(o => o.X), Y = d.recs.map(o => o.Y), N = V.length;
-    if (N < 3) throw new Error(`S1: 유효 점 ${N}개로는 피팅할 수 없음`);
+    // 피팅 전 검사: 쓸 수 있는 점 수, 서로 다른 전압 수 (전압이 그대로면 기울기를 정할 수 없음)
+    if (N < 3) throw new Error(`S1: 피팅 불가 — 쓸 수 있는 점 ${N}개 (3개 이상 필요). 전체 ${d.rows ?? N}행 중 빈 값·NaN ${d.nNaN ?? 0}행, inf ${d.nInf ?? 0}행을 뺐습니다.`);
+    const nV = new Set(V).size;
+    if (nV < 3) throw new Error(`S1: 피팅 불가 — 전압 변화 없음. 서로 다른 전압 값이 ${nV}개(${[...new Set(V)].slice(0, 3).join(', ')} Vrms)뿐입니다 (3개 이상 필요). 전압을 바꾸며 잰 파일인지 확인하세요.`);
     const px = polyfit1(V, X), py = polyfit1(V, Y);
     let u = [px[0], py[0]]; const nu = Math.hypot(u[0], u[1]); u = [u[0] / nu, u[1] / nu];
     const Xc = X.map(x => x - px[1]), Yc = Y.map(y => y - py[1]);
     const S = Xc.map((x, i) => x * u[0] + Yc[i] * u[1]), Q = Xc.map((x, i) => -x * u[1] + Yc[i] * u[0]);
     let svs = 0, svv = 0; for (let i = 0; i < N; i++) { svs += V[i] * S[i]; svv += V[i] * V[i]; }
     const slope = svs / svv, res = S.map((s, i) => s - slope * V[i]);
+    if (!isFinite(slope)) throw new Error('S1: 피팅 불가 — 기울기가 숫자로 나오지 않음 (전압이 모두 0이거나 신호가 일정함)');
     const rss = res.reduce((s, r) => s + r * r, 0), mS = mean(S);
     const R2 = 1 - rss / S.reduce((s, x) => s + (x - mS) ** 2, 0);
     const se = Math.sqrt(rss / (N - 1) / svv);

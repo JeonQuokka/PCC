@@ -51,7 +51,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
 .tabs a:not([aria-current]):hover{background:var(--table-hole)}
 .site a:focus-visible{outline-color:var(--table-fg)}
-@media (max-width:760px){.site .wrap{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 12px}}
+@media (max-width:760px){.site .wrap{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 7px;font-size:.875rem}}
 a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 h1,h2,h3{text-wrap:balance;line-height:1.3}
@@ -153,6 +153,17 @@ footer{color:var(--muted);font-size:.85rem;padding-block:20px 40px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 html{scroll-behavior:smooth}
 [id]{scroll-margin-top:70px}
+/* v1.1: 쉬운 말 설명과 수식 접기 (동료 피드백 I-03) */
+.easy{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent, #1f5fae);border-radius:10px;padding:8px 14px;margin:10px 0}
+.easy b:first-child{display:inline-block;margin-right:6px}
+.mathbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 4px}
+.mathbar button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.mathbar span{color:var(--muted);font-size:.9rem}
+body.easymode .math, body.easymode details, body.easymode .terms, body.easymode .vars{display:none}
+body.easymode .final .math{display:block}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0 0;padding:0;list-style:none;counter-reset:g}
+.glance li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:.95rem}
+.glance li b{display:block;margin-bottom:2px}
 </style>
 
 </head>
@@ -162,8 +173,10 @@ html{scroll-behavior:smooth}
     <a class="brand" href="index.html" style="color:inherit;text-decoration:none"><span>Pockels r<sub>eff</sub></span><small>Sénarmont · 633 nm</small></a>
     <nav class="tabs" aria-label="페이지">
       <a href="index.html">홈</a>
+      <a href="start.html">시작하기</a>
       <a href="principle.html" aria-current="page">측정 원리</a>
       <a href="calc.html"><span>r<sub>eff</sub> 계산</span></a>
+      <a href="notes.html">주의사항</a>
     </nav>
     <div class="acct" id="acct"></div>
   </div>
@@ -216,6 +229,13 @@ html{scroll-behavior:smooth}
     <p class="eyebrow">Following the beam · Jones calculus</p>
     <h2>빛을 따라가며 편광 상태 계산하기</h2>
     <p>각 소자를 지난 직후의 빛을 Jones 벡터로 적습니다. 소자 그림을 누르면 해당 단계로 이동합니다.</p>
+    <ol class="glance" aria-label="수식 없이 한눈에 보기">
+      <li><b>1. 전압 → 위상차</b>시편에 전압을 걸면 굴절률이 아주 조금 바뀌어, 빛의 두 성분 사이에 작은 위상차가 생깁니다.</li>
+      <li><b>2. 위상차 → 편광 회전</b>QWP가 이 위상차를 편광 방향이 살짝 돌아간 것으로 바꿉니다.</li>
+      <li><b>3. 회전 → 밝기 떨림</b>검광자를 지나면 돌아간 각도만큼 밝기가 바뀌고, 검출기는 그 밝기를 잽니다.</li>
+      <li><b>4. 떨림의 크기 → r<sub>eff</sub></b>전압을 키울 때 떨림이 얼마나 커지는지(기울기)를 재면 r<sub>eff</sub>를 계산할 수 있습니다.</li>
+    </ol>
+    <div class="mathbar"><button type="button" id="mathToggle" aria-pressed="false">수식 숨기고 쉬운 설명만 보기</button><span>처음 보는 분은 쉬운 설명만 먼저 읽어도 계산 페이지를 쓰는 데 충분합니다.</span></div>
     <div class="beam-scroll">
       <svg class="beam" viewBox="0 0 960 150" role="img" aria-label="Beam path with six stations">
         <line class="ray" x1="40" y1="62" x2="900" y2="62"/>
@@ -233,6 +253,7 @@ html{scroll-behavior:smooth}
       <div>
         <p class="where">He-Ne Laser 직후 · 입사광</p>
         <h3>입사광의 표현과 Jones 형식</h3>
+        <p class="easy"><b>쉽게 말하면</b>빛의 진동을 가로(x)·세로(y) 두 성분으로 나눠, 각 성분의 크기와 타이밍(위상)을 두 칸짜리 숫자 묶음(Jones 벡터)으로 적습니다. 광학 소자는 이 묶음을 바꾸는 표(행렬)로 생각하면 됩니다.</p>
         <p>빛이 z축으로 진행하면 전기장은 xy평면에서만 진동하고, 두 성분으로 나눠 쓸 수 있습니다.</p>
         <div class="math">\[\vec E(t)=E_{0x}\cos(kz-\omega t+\varphi_x)\,\hat x+E_{0y}\cos(kz-\omega t+\varphi_y)\,\hat y=\mathrm{Re}\!\left[\vec J\,e^{i(kz-\omega t)}\right],\quad \vec J=\begin{pmatrix}E_{0x}e^{i\varphi_x}\\E_{0y}e^{i\varphi_y}\end{pmatrix}\]</div>
         <p>광학 소자는 \(e^{i(kz-\omega t)}\) 부분은 건드리지 못하고 진폭과 위상 배분인 \(\vec J\)만 바꿉니다. 그래서 각 소자는 입력 편광을 출력 편광으로 바꾸는 2×2 행렬로 표현되고, 이후 공통 인자 \(e^{i(kz-\omega t)}\)는 생략합니다.</p>
@@ -244,6 +265,7 @@ html{scroll-behavior:smooth}
       <div>
         <p class="where">Polarizer 직후 · 45° 편광기</p>
         <h3>두 성분을 같은 진폭, 같은 위상으로</h3>
+        <p class="easy"><b>쉽게 말하면</b>45° 편광기는 가로·세로 성분을 똑같은 크기, 똑같은 타이밍으로 맞춥니다. 이렇게 해 두면 뒤에서 생기는 차이는 모두 시편 때문이라고 말할 수 있습니다.</p>
         <div class="math">\[J_{pol}=\frac12\begin{pmatrix}1&1\\1&1\end{pmatrix},\qquad \vec E_1=\frac{E_0}{\sqrt2}\begin{pmatrix}1\\1\end{pmatrix}\]</div>
         <p class="key">두 성분을 완전히 대칭으로 맞춰 두는 것이 Sénarmont 측정의 출발점입니다. 이후 두 성분의 차이는 시편에서 생기는 위상차뿐이므로, 그 차이를 추적하면 전압에 의한 복굴절만 분리할 수 있습니다.</p>
       </div>
@@ -254,6 +276,7 @@ html{scroll-behavior:smooth}
       <div>
         <p class="where">Sample 직후 · BTO / KTN film</p>
         <h3>AC 전압이 두 성분 사이에 위상차 Γ를 만든다</h3>
+        <p class="easy"><b>쉽게 말하면</b>시편에 전압을 걸면 한 성분만 조금 늦게 나옵니다. 이 늦어진 정도(위상차 Γ)가 전압과 r<sub>eff</sub>에 비례합니다. 우리가 결국 구하려는 것이 이 비례 계수입니다.</p>
         <div class="math">\[\Gamma=\Gamma_0+\delta\Gamma=\Gamma_0+\frac{\pi n^{3} r_{eff}\, d}{\lambda\, g}\,V(t)\]</div>
         <p>Γ<sub>0</sub>는 정적 복굴절, δΓ는 전압으로 생기는 복굴절입니다.</p>
         <div class="math">\[J_{BTO}=\begin{pmatrix}1&0\\0&e^{i\Gamma}\end{pmatrix},\qquad \vec E_2=\frac{E_0}{\sqrt2}\begin{pmatrix}1\\e^{i\Gamma}\end{pmatrix}\]</div>
@@ -274,6 +297,7 @@ html{scroll-behavior:smooth}
       <div>
         <p class="where">QWP 직후 · Quarter wave plate</p>
         <h3>90° 위상차를 보상해 다시 선편광으로</h3>
+        <p class="easy"><b>쉽게 말하면</b>QWP를 지나면 위상차가 "편광 방향이 돌아간 각도"로 바뀝니다. 위상차 Γ만큼의 절반(Γ/2)만큼 편광이 돌아간다고 보면 됩니다.</p>
         <p>QWP는 두 성분에 λ/4만큼의 위상차를 주어 선편광과 원편광을 서로 바꿉니다. 여기서는 빠른 성분과 느린 성분 사이의 90° 차이를 보상해 위상차를 0으로 만듭니다.</p>
         <div class="math">\[J_{QWP}=\frac12\begin{pmatrix}1+i&1-i\\1-i&1+i\end{pmatrix},\qquad 1\pm i=\sqrt2\,e^{\pm i\pi/4},\qquad \vec E_3=J_{QWP}\vec E_2\]</div>
         <div class="math">\[E_{3,x}=\frac{E_0}{2\sqrt2}\left[(1+i)+(1-i)e^{i\Gamma}\right]=E_0e^{i\Gamma/2}\cos\!\left(\frac{\pi}{4}-\frac{\Gamma}{2}\right),\qquad E_{3,y}=E_0e^{i\Gamma/2}\sin\!\left(\frac{\pi}{4}-\frac{\Gamma}{2}\right)\]</div>
@@ -287,6 +311,7 @@ html{scroll-behavior:smooth}
       <div>
         <p class="where">Analyzer 직후 · 검광자 각도 θ</p>
         <h3>θ 방향으로 투영</h3>
+        <p class="easy"><b>쉽게 말하면</b>검광자는 θ 방향 성분만 통과시킵니다. 편광 방향과 검광자 방향이 가까울수록 많이 통과합니다.</p>
         <div class="math">\[J_{an}(\theta)=\begin{pmatrix}\cos^2\theta&\sin\theta\cos\theta\\\sin\theta\cos\theta&\sin^2\theta\end{pmatrix},\qquad \vec E_4=J_{an}(\theta)\vec E_3=E_0\,e^{i\Gamma/2}\cos(\theta-\varphi)\begin{pmatrix}\cos\theta\\\sin\theta\end{pmatrix}\]</div>
         <p>통과한 전기장의 크기는 θ와 φ의 차이, 즉 \(\cos(\theta-\varphi)\)로 정해집니다.</p>
       </div>
@@ -297,6 +322,7 @@ html{scroll-behavior:smooth}
       <div>
         <p class="where">Photodetector · Lock-in signal in</p>
         <h3>검출기는 세기만 잰다</h3>
+        <p class="easy"><b>쉽게 말하면</b>검출기는 밝기만 알 수 있습니다. 그래서 검광자를 밝기가 가장 민감하게 변하는 각도(θ₀, 곡선의 기울기가 가장 큰 곳)에 두고, 전압에 따라 밝기가 얼마나 떨리는지를 잽니다.</p>
         <div class="math">\[V_{PD}=V_{max}\cos^2(\theta-\varphi)=V_{max}\cos^2\!\left(\theta-\frac{\pi}{4}+\frac{\Gamma}{2}\right),\qquad \Gamma=\Gamma_0+\delta\Gamma\sin\omega t\]</div>
         <p class="key">위상 정보가 없으므로 측정값에서 δΓ를 바로 얻을 수 없습니다. 검광자 각도 스캔과 전압 스윕 + Lock-in 측정을 결합해 우회적으로 구합니다.</p>
 
@@ -344,6 +370,7 @@ html{scroll-behavior:smooth}
     <div class="substep" id="e1">
       <p class="where">STEP 1</p>
       <h3>δΓ의 Taylor 전개</h3>
+        <p class="easy"><b>쉽게 말하면</b>전압이 ω로 흔들리면 밝기도 ω로 흔들립니다. 그 흔들림의 크기 안에 우리가 원하는 위상차 정보가 들어 있다는 것을 확인하는 단계입니다.</p>
       <div class="math">\[V_{PD}(t)=V_{PD}(\Gamma_0)+\left.\frac{\partial V_{PD}}{\partial\Gamma}\right|_{\Gamma_0}\delta\Gamma\sin\omega t+\frac12\left.\frac{\partial^2 V_{PD}}{\partial\Gamma^2}\right|_{\Gamma_0}\delta\Gamma^2\sin^2\omega t+\cdots\]</div>
       <div class="terms">
         <div><b>첫째 항 · DC</b>δΓ 정보가 없는 배경 신호</div>
@@ -355,6 +382,7 @@ html{scroll-behavior:smooth}
     <div class="substep" id="e2">
       <p class="where">STEP 2</p>
       <h3>검광자 각도 스캔</h3>
+        <p class="easy"><b>쉽게 말하면</b>검광자를 한 바퀴 돌리며 밝기를 재면 사인 곡선이 나옵니다. 이 곡선에서 θ₀ 위치의 기울기(|dV/dθ|θ₀)를 읽어, "편광이 1 rad 돌 때 밝기가 몇 V 바뀌는지"를 얻습니다. 계산 페이지의 검광자 파일 + θ₀ 칸이 이 단계입니다.</p>
       <p>검광자를 15°씩 돌리며 V<sub>PD</sub>를 재고 사인 함수로 피팅해, ∂V<sub>PD</sub>/∂Γ를 실측으로 확보합니다. V<sub>PD</sub>는 θ + Γ/2의 함수이므로 Γ에 대한 미분은 θ에 대한 미분의 절반입니다.</p>
       <div class="two">
         <figure class="plate"><img src="img/angle-scan-fit.jpg" alt="V_PD versus analyzer angle from 0 to 360 degrees with sine fit" loading="lazy" width="1230" height="640"><figcaption>Analyzer angle에 따른 V<sub>PD</sub>와 Sine fit 예시</figcaption></figure>
@@ -369,6 +397,7 @@ html{scroll-behavior:smooth}
     <div class="substep" id="e3">
       <p class="where">STEP 3</p>
       <h3>Lock-in 증폭기로 ω 성분만 분리</h3>
+        <p class="easy"><b>쉽게 말하면</b>Lock-in은 전압과 같은 박자로 흔들리는 신호만 골라내는 장치입니다. 잡음과 배경 밝기는 버리고, 아주 작은 떨림의 크기 R만 남깁니다.</p>
       <p>Lock-in은 입력 신호에 기준 신호 \(\sin(\omega t+\varphi_{ref})\)를 곱한 뒤 저역 필터로 시간 평균합니다. μV 크기의 떨림을 DC 배경과 잡음에서 떼어내는 단계입니다.</p>
       <div class="math">\[\langle f(t)\rangle=\frac1T\int_0^T f(t)\,dt,\qquad \langle\sin\omega t\cdot DC\rangle=0,\quad\langle\sin\omega t\cdot\cos2\omega t\rangle=0,\quad\langle\sin\omega t\cdot\sin\omega t\rangle=\tfrac12\]</div>
       <p>직교성 때문에 ω 성분의 진폭만 남고, Lock-in은 다음 값을 출력합니다.</p>
@@ -378,6 +407,7 @@ html{scroll-behavior:smooth}
     <div class="substep" id="e4">
       <p class="where">STEP 4</p>
       <h3>Voltage sweep과 r<sub>eff</sub></h3>
+        <p class="easy"><b>쉽게 말하면</b>전압을 조금씩 키우며 R을 재면 직선이 나옵니다. 이 직선의 기울기(slope)를 검광자 기울기로 나누고 시료 두께·굴절률·전극 간격을 넣으면 r<sub>eff</sub>가 나옵니다. 계산 페이지의 전압 sweep 파일이 이 단계입니다.</p>
       <p>Pockels 효과 때문에 δΓ는 구동 전압에 비례합니다. 전압을 바꿔 가며 R을 재면 그 기울기 dR/dV에서 r<sub>eff</sub>가 나옵니다.</p>
       <div class="two">
         <div style="min-width:0">
@@ -392,6 +422,7 @@ html{scroll-behavior:smooth}
     <div class="substep" id="e5">
       <p class="where">STEP 5</p>
       <h3>오차율</h3>
+        <p class="easy"><b>쉽게 말하면</b>결과의 불확도는 여러 오차를 제곱해 더한 뒤 제곱근을 취해 구합니다. 계산 페이지는 여기에 두께·굴절률·전극 모델 오차까지 더하고, 어느 항이 가장 큰지 막대로 보여 줍니다.</p>
       <p>전체 오차율은 R–V 기울기의 오차율과 각도 스캔에서 얻은 S<sub>θ</sub>의 오차율을 제곱합으로 결합합니다. S<sub>θ</sub>의 오차는 사인 피팅 매개변수 A, w, x<sub>c</sub>의 표준편차가 전파되어 정해집니다.</p>
       <div class="math">\[\frac{\sigma_r}{r}=\sqrt{\left(\frac{\sigma_{dR/dV}}{dR/dV}\right)^2+\left(\frac{\sigma_S}{S_\theta}\right)^2}\]</div>
       <div class="math">\[S_\theta=\frac{A\pi}{w}\cos\!\left(\frac{\pi(\theta_{op}-x_c)}{w}\right)\frac{180}{\pi},\qquad \sigma_S=\sqrt{\left(\frac{\partial S}{\partial A}\sigma_A\right)^2+\left(\frac{\partial S}{\partial w}\sigma_w\right)^2+\left(\frac{\partial S}{\partial x_c}\sigma_{x_c}\right)^2}\]</div>
@@ -475,6 +506,16 @@ html{scroll-behavior:smooth}
 })();
 </script>
 
+<script>
+// v1.1: 수식 숨기기/보이기. 선택은 이 브라우저에만 기억
+(function () {
+  const b = document.getElementById('mathToggle'); if (!b) return;
+  const set = on => { document.body.classList.toggle('easymode', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '수식도 함께 보기' : '수식 숨기고 쉬운 설명만 보기'; };
+  let on = false; try { on = localStorage.getItem('pcc.principle.easy') === '1'; } catch (e) { /* 저장소 없음 */ }
+  set(on);
+  b.addEventListener('click', () => { on = !on; set(on); try { localStorage.setItem('pcc.principle.easy', on ? '1' : '0'); } catch (e) { /* 무시 */ } });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="auth.js"></script>
 </body>

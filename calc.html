@@ -41,7 +41,7 @@ footer{margin-top:20px;color:var(--muted);font-size:.88rem}
 .tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
 .tabs a:not([aria-current]):hover{background:var(--table-hole)}
 .site a:focus-visible{outline:3px solid var(--table-fg);outline-offset:3px}
-@media (max-width:760px){.site .in{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 12px}}
+@media (max-width:760px){.site .in{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 7px;font-size:.875rem}}
 :root{--table:#17202c;--table-hole:#2a3646;--table-fg:#e9edf3;--table-muted:#b4bfcd;--f-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--table:#0d131b;--table-hole:#212b38}}
 :root[data-theme="dark"]{--table:#0d131b;--table-hole:#212b38}
@@ -97,11 +97,29 @@ input.auto{border-color:var(--ok)}
 .savefiles{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.9rem;min-height:44px}
 .savefiles input{width:20px;height:20px;min-height:0;margin:0}
 .savefiles label{margin:0;color:var(--fg);font-size:.9rem;display:inline}
+/* v1.1: 남은 입력, 버튼 줄, 불확도 기여도 */
+.todo{margin-top:16px;border:1px solid var(--warn);border-radius:12px;padding:10px 14px;background:var(--card)}
+.todo.done{border-color:var(--ok)}
+.todo h3{font-size:.95rem;margin:0 0 6px}
+.todo ul{margin:0;padding-left:18px}.todo li{margin:2px 0}
+.todo a{color:var(--accent);cursor:pointer}
+.todo .why{color:var(--muted);font-size:.8125rem}
+.btnrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);font-weight:500}
+.budget{margin-top:14px}
+.budget h3{font-size:.95rem;margin:0 0 4px}
+.bar{display:grid;grid-template-columns:minmax(120px,1.3fr) 2fr 64px;gap:8px;align-items:center;font-size:.85rem;padding:3px 0}
+.bar .track{display:block;height:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar .fill{display:block;height:100%;background:var(--accent)}
+.bar .fill.assume{background:var(--warn)}
+.bar .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.tag{display:inline-block;font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px;color:var(--muted)}
+@media (max-width:520px){.bar{grid-template-columns:1fr 64px}.bar .track{grid-column:1 / -1;grid-row:2}}
 </style>
 </head>
 <body>
 <header class="site"><div class="in"><a class="brand" href="index.html" style="color:inherit;text-decoration:none"><span>Pockels r<sub>eff</sub></span><small>Sénarmont · 633 nm</small></a>
-<nav class="tabs" aria-label="페이지"><a href="index.html">홈</a><a href="principle.html">측정 원리</a><a href="calc.html" aria-current="page"><span>r<sub>eff</sub> 계산</span></a></nav><div class="acct" id="acct"></div></div></header>
+<nav class="tabs" aria-label="페이지"><a href="index.html">홈</a><a href="start.html">시작하기</a><a href="principle.html">측정 원리</a><a href="calc.html" aria-current="page"><span>r<sub>eff</sub> 계산</span></a><a href="notes.html">주의사항</a></nav><div class="acct" id="acct"></div></div></header>
 <main>
 <h1>Pockels r_eff 계산</h1>
 <p class="sub">Sénarmont 측정의 원시 데이터나 피팅 결과(slope ± se, |dV/dθ|θ₀)와 시료·전극 조건으로 r_eff를 계산합니다. 빈 칸이 하나라도 있으면 계산하지 않습니다.</p>
@@ -109,7 +127,7 @@ input.auto{border-color:var(--ok)}
 <form id="f" novalidate>
 <section class="raw" id="raw">
 <div class="head"><h2 style="margin:0">원시 데이터 올리기 <span style="font-weight:400;color:var(--muted);font-size:.875rem">(선택)</span></h2>
-<p>파일을 올리면 아래 3번 피팅 칸이 자동으로 채워집니다. 피팅은 이 브라우저 안에서 하며, 아래 "원시 파일도 함께 저장"을 켠 경우에만 내 계정에 저장됩니다.</p></div>
+<p>전압 sweep을 올리면 3번의 slope·se가 채워집니다. |dV/dθ|θ₀는 검광자 sweep을 올린 뒤 <b>작동각 θ₀</b>(전압 sweep을 잴 때의 검광자 각도)를 넣어야 채워집니다. 시료·전극 칸(1·2번)은 파일에 없으므로 직접 넣어야 합니다. 피팅은 이 브라우저 안에서 하며, "원시 파일도 함께 저장"을 켠 경우에만 내 계정에 저장됩니다. 처음이면 <a href="start.html">시작하기</a>의 합성 예시로 연습해 보세요.</p></div>
 <div class="drops">
  <div>
   <label class="drop" id="dropV" for="fileV"><b>전압 sweep CSV</b><span>MATLAB 출력 그대로 (Voltage_Vrms, X_raw_Vrms, Y_raw_Vrms)</span><span>끌어다 놓거나 눌러서 선택</span><input type="file" id="fileV" accept=".csv,text/csv"></label>
@@ -147,7 +165,7 @@ input.auto{border-color:var(--ok)}
 <label for="model">전극 종류</label>
 <select id="model"><option value="">선택</option><option value="wire">구리선 (도선 모델 1/g_eff)</option><option value="coplanar">증착 coplanar (0.64/g)</option><option value="calibrated">LN 기준 보정 κ (κ/g)</option><option value="Vg">V/g 기준값만</option></select>
 <div class="row">
- <div><label for="g">전극 간격 g (cm)</label><input id="g" inputmode="decimal"></div>
+ <div><label for="g">전극 간격 g (mm)</label><input id="g" inputmode="decimal" placeholder="예: 4"></div>
  <div id="gDefBox"><label for="gDef">g의 정의</label><select id="gDef"><option value="">선택</option><option value="center">선 중심 간</option><option value="gap">빈 간격</option></select></div>
 </div>
 <div class="row" id="wireBox">
@@ -158,7 +176,7 @@ input.auto{border-color:var(--ok)}
  <div><label for="kappa">κ (실측)</label><input id="kappa" inputmode="decimal"></div>
  <div><label for="dkappa">κ 오차 (상대)</label><input id="dkappa" inputmode="decimal" placeholder="예: 0.2"></div>
 </div>
-<h2 style="margin-top:16px">3. 피팅 결과 <span style="font-weight:400;color:var(--muted);font-size:.875rem">원시 데이터를 올렸으면 자동으로 채워짐</span></h2>
+<h2 style="margin-top:16px">3. 피팅 결과 <span style="font-weight:400;color:var(--muted);font-size:.875rem">slope·se는 전압 파일로, dV/dθ는 검광자 파일 + θ₀로 채워짐</span></h2>
 <div class="row">
  <div><label for="slope">slope (V/Vrms)</label><input id="slope" inputmode="decimal" placeholder="예: 1.39814e-4"></div>
  <div><label for="se">slope se (V/Vrms)</label><input id="se" inputmode="decimal"></div>
@@ -169,7 +187,8 @@ input.auto{border-color:var(--ok)}
 </div>
 </section>
 </div>
-<button type="submit">계산</button>
+<div id="todo" class="todo" aria-live="polite"></div>
+<div class="btnrow"><button type="submit">계산</button><button type="button" id="clearAll" class="ghost">입력 지우기</button><span id="saveNote" class="hint" style="margin:14px 0 0"></span></div>
 </form>
 <section id="out" style="margin-top:16px" aria-live="polite"><p class="sub" style="margin:0">값을 넣고 계산을 누르세요.</p></section>
 <section id="hist" style="margin-top:16px">
@@ -219,6 +238,24 @@ function reff(fit, norm, lam, n, d, G, EV, evRel, dRel, nAbs) {
   return [r * 1e12, r * rel * 1e12, K];
 }
 
+// 불확도 기여도: reff()가 합치는 상대 오차 항을 하나씩 나눠 보여 줌 (r_eff 값과 합친 불확도는 바뀌지 않음)
+// src: 'input' = 사용자가 넣은 값, 'fit' = 피팅 결과, 'assume' = 코드에 정해 둔 가정값
+function uncertaintyBudget(model, fit, norm, dRel, nAbs, n, evRel, dkappa) {
+  const t = [
+    {key: 'slope', name: '전압 sweep 기울기 (slope se)', rel: Math.abs(fit.se / fit.slope), src: 'fit'},
+    {key: 'dvdth', name: '검광자 기울기 |dV/dθ|θ₀', rel: norm.rel, src: 'input'},
+    {key: 'd', name: '두께 d', rel: dRel, src: 'input'},
+    {key: 'n', name: '굴절률 n (n³ 때문에 3배)', rel: 3 * nAbs / n, src: 'input'}];
+  const EVN = {wire: [['전극 치수 D·a (5% 가정)', 'assume'], ['도선 모델 근사 (10%/ln(D/a) 가정)', 'assume']],
+    coplanar: [['전극 간격 g (5% 가정)', 'assume'], ['coplanar 계수 0.64 (20% 가정)', 'assume']],
+    calibrated: [['전극 간격 g (5% 가정)', 'assume'], ['κ 보정값', dkappa === undefined || isNaN(dkappa) ? 'assume' : 'input']],
+    Vg: [['전극 간격 g (5% 가정)', 'assume']]}[model];
+  evRel.forEach((v, i) => t.push({key: 'ev' + i, name: EVN[i][0], rel: v, src: EVN[i][1]}));
+  const tot2 = t.reduce((s, x) => s + x.rel * x.rel, 0);
+  t.forEach(x => x.share = tot2 > 0 ? x.rel * x.rel / tot2 : 0);
+  return {terms: t, total: Math.sqrt(tot2)};
+}
+
 const LABELS = {material: '재료', form: '형태', angle: '전극 각도', lam: '파장 λ', n: '굴절률 n', dn: 'n 오차',
   d: '두께 d', dUnit: 'd 단위', dRel: 'd 오차', model: '전극 종류', g: '전극 간격 g', gDef: 'g의 정의',
   size: '선 크기', sizeDef: '선 크기 정의', kappa: 'κ', dkappa: 'κ 오차', slope: 'slope', se: 'slope se',
@@ -252,20 +289,23 @@ function compute(raw) {
   const x = k => Number(inp[k]);
   const [G, gNotes] = gFactor(inp.material, inp.form, inp.angle);
   if (G === null) return {ok: false, missing: [], notes: gNotes};
-  const lam = x('lam') * 1e-9, n = x('n'), d = x('d') * x('dUnit'), g = x('g') * 1e-2;
+  const lam = x('lam') * 1e-9, n = x('n'), d = x('d') * x('dUnit'), g = x('g') * 1e-3;  // g 입력 단위 mm (v1.1부터, 이전 cm)
   const fit = {slope: x('slope'), se: x('se')};
   const norm = {Vmod: x('dvdth') / 2, rel: x('dvRel') / 100};
   const dRel = x('dRel') / 100, nAbs = x('dn');
   let EV, evRel, geff = null, D = null, a = null;
   if (inp.model === 'wire') {
     [D, a] = wireGeometry(g, x('size') * 1e-3, inp.gDef, inp.sizeDef);
-    if (!(D > a)) return {ok: false, missing: ['size'], notes: ['S1: 선 크기가 간격보다 커서 도선 모델을 쓸 수 없음']};
+    // 두 도선의 중심 간 거리 D가 지름 2a 이하이면 선이 겹치거나 맞닿음 → 도선 모델(ln(D/a))을 쓸 수 없음
+    if (!(D > 2 * a)) return {ok: false, missing: ['g', 'size'], notes: [
+      `S1: 두 도선이 ${D < 2 * a ? '겹침' : '맞닿음'} → 계산하지 않음. 선 중심 간 거리 D = ${+(D * 1e3).toPrecision(4)} mm, 선 지름 2a = ${+(2 * a * 1e3).toPrecision(4)} mm (D가 지름보다 커야 함). g, g의 정의(선 중심 간/빈 간격), 선 크기 정의(지름/반지름)를 확인하세요.`]};
     [EV, evRel] = ePerVolt('wire', {D, a});
     geff = D * Math.log(D / a) / 2;
   } else {
     [EV, evRel] = ePerVolt(inp.model, {g, kappa: x('kappa'), dkappa: x('dkappa')});
   }
   const [r, u, K] = reff(fit, norm, lam, n, d, G, EV, evRel, dRel, nAbs);
+  const budget = uncertaintyBudget(inp.model, fit, norm, dRel, nAbs, n, evRel, x('dkappa'));
   const [EVg, evgRel] = ePerVolt('Vg', {g});
   const [rVg, uVg] = reff(fit, norm, lam, n, d, G, EVg, evgRel, dRel, nAbs);
   const grade = {wire: '모델 보정값', coplanar: '모델 보정값', calibrated: '측정 보정값', Vg: '겉보기값'}[inp.model];
@@ -274,10 +314,10 @@ function compute(raw) {
   const notes = [];
   if (inp.material === 'LN' && inp.form === 'bulk' && inp.model !== 'wire' && inp.model !== 'calibrated')
     notes.push('LN 벌크는 구리선 모델 또는 κ 보정을 권장 (V/g는 균일 전계 가정)');
-  return {ok: true, G, r, u, rVg, uVg, K, EV, geff, D, a, grade, gradeNote, notes,
+  return {ok: true, G, r, u, rVg, uVg, K, EV, geff, D, a, grade, gradeNote, notes, budget,
     formula: 'r_eff = K·λ / (G·π·d·n³·(E/V)),  K = slope / (|dV/dθ|θ₀ / 2)'};
 }
-if (typeof module !== 'undefined') module.exports = {compute, gFactor, wireGeometry, ePerVolt, reff, requiredFields};
+if (typeof module !== 'undefined') module.exports = {compute, gFactor, wireGeometry, ePerVolt, reff, requiredFields, uncertaintyBudget};
 </script>
 
 <script>
@@ -291,6 +331,18 @@ if (typeof document !== 'undefined') {
   };
   ['form', 'model'].forEach(id => $(id).addEventListener('change', sync)); sync();
   const fmt = (v, p = 4) => Number(v.toPrecision(p)).toString();
+  const SRC = {input: '입력값', fit: '피팅', assume: '가정값'};
+  // 불확도 기여도: 각 항의 상대 오차와 분산 기여(%)를 막대로. 가장 큰 항을 절반으로 줄였을 때의 전체 불확도도 계산해 보여 줌
+  function budgetHTML(res) {
+    const b = res.budget; if (!b) return '';
+    const terms = [...b.terms].sort((p, q) => q.share - p.share), top = terms[0];
+    const half = Math.sqrt(b.total ** 2 - 0.75 * top.rel ** 2) * res.r;
+    return `<div class="budget"><h3>불확도 기여도 <span class="tag">r<sub>eff</sub> 값은 그대로</span></h3>` +
+      `<p class="hint" style="margin:0 0 6px">전체 상대 불확도 ${fmt(b.total * 100, 3)}% = 아래 항목의 제곱합의 제곱근. 막대는 분산(제곱)에서 차지하는 비율입니다.</p>` +
+      terms.map(t => `<div class="bar"><span>${t.name}<span class="tag">${SRC[t.src]}</span></span><span class="track"><span class="fill${t.src === 'assume' ? ' assume' : ''}" style="width:${(t.share * 100).toFixed(1)}%"></span></span><span class="v">${(t.share * 100).toFixed(1)}%</span></div>`).join('') +
+      `<div class="msg">가장 큰 기여: <b>${top.name}</b> (상대 오차 ${fmt(top.rel * 100, 3)}%, 분산의 ${(top.share * 100).toFixed(0)}%). 이 항을 절반으로 줄이면 불확도가 ±${fmt(res.u, 2)} → ±${fmt(half, 2)} pm/V가 됩니다.` +
+      (top.src === 'assume' ? ' 이 항은 코드에 정해 둔 가정값이라, 전극 치수·간격을 실측해 오차를 넣는 기능은 다음 판에서 다룹니다.' : '') + '</div></div>';
+  }
   $('f').addEventListener('submit', e => {
     e.preventDefault();
     const raw = {}; ids.forEach(id => raw[id] = $(id).value);
@@ -307,12 +359,13 @@ if (typeof document !== 'undefined') {
       ['V/g 기준값 (E = V/g)', `${fmt(res.rVg)} ± ${fmt(res.uVg, 2)} pm/V`],
       ['결과 등급', `${res.grade}: ${res.gradeNote}`],
       ['G', res.G],
-      ['g_eff', res.geff === null ? '해당 없음 (도선 모델 아님)' : `${fmt(res.geff * 100)} cm (D ${fmt(res.D * 1e3)} mm, a ${fmt(res.a * 1e3)} mm)`],
+      ['g_eff', res.geff === null ? '해당 없음 (도선 모델 아님)' : `${fmt(res.geff * 1e3)} mm (D ${fmt(res.D * 1e3)} mm, a ${fmt(res.a * 1e3)} mm)`],
       ['E/V', `${fmt(res.EV)} 1/m`],
       ['K', `${fmt(res.K)} rad/Vrms`],
       ['사용한 식', `<code>${res.formula}</code>`]];
     out.innerHTML = `<h2>결과</h2><div class="big">${fmt(res.r)} ± ${fmt(res.u, 2)} pm/V</div>` +
       res.notes.map(t => `<div class="msg warn">${t}</div>`).join('') +
+      budgetHTML(res) +
       '<table>' + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + '</table>';
     if (window.saveCalc) window.saveCalc(raw, res);
   });
@@ -327,13 +380,19 @@ if (typeof document !== 'undefined' && window.RawFit) (function () {
   const state = {fit: null, sine: null, anaData: null, anaName: '', vRows: null, vName: '', vFile: null, aFile: null};
   window.RawState = {
     blocksSave: () => !!(state.fit && state.fit.S4 && $('slope').value === $('slope').dataset.auto),
-    files: () => [state.vFile && state.fit && {file: state.vFile, kind: 'voltage'}, state.aFile && state.sine && {file: state.aFile, kind: 'analyzer'}].filter(Boolean)};
+    files: () => [state.vFile && state.fit && {file: state.vFile, kind: 'voltage'}, state.aFile && state.sine && {file: state.aFile, kind: 'analyzer'}].filter(Boolean),
+    // v1.1: 남은 입력 안내와 자동 저장용
+    hasVoltage: () => !!state.fit, hasAnalyzer: () => !!state.sine,
+    theta0Empty: () => !!state.sine && (!$('theta0') || $('theta0').value.trim() === ''),
+    fitSummary: () => state.fit ? {slope: state.fit.slope, se: state.fit.se, R2: state.fit.R2, SNR: state.fit.SNR, S4: state.fit.S4} : null,
+    restoreFit: f => { if (f && f.S4) state.fit = Object.assign({}, f); }};
   const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const msg = (t, cls) => `<div class="msg ${cls}">${esc(t)}</div>`;
 
   function setField(id, val, on) {
     const el = $(id); el.value = on ? String(val) : ''; el.classList.toggle('auto', !!on); el.classList.remove('missing');
     el.dataset.auto = on ? el.value : '';
+    if (window.PCCFlow) window.PCCFlow.changed();
   }
   ['slope', 'se', 'dvdth', 'dvRel'].forEach(id => $(id).addEventListener('input', e => {
     if (e.target.dataset.auto && e.target.value !== e.target.dataset.auto) e.target.classList.remove('auto');
@@ -475,7 +534,7 @@ if (typeof document !== 'undefined' && window.RawFit) (function () {
         `<div><small>x_c</small><b>${fmt(s.xc)}°</b></div><div><small>w</small><b>${fmt(s.w)}°</b></div><div><small>R²</small><b>${s.R2.toFixed(4)}</b></div></div>` +
         '<canvas class="rawplot" id="cvA" width="640" height="240" aria-label="PD voltage versus analyzer angle with sine fit"></canvas>' +
         `<div class="th0row"><div><label for="theta0">작동각 θ₀ (°) <span style="color:var(--bad)">필수</span></label><input id="theta0" inputmode="decimal" placeholder="전압 sweep 때 검광자 각도"></div></div>` +
-        `<p class="hint">기울기가 가장 큰 각(quadrature)은 ${q.join(', ') || '범위 밖'} 입니다. 실제로 쓴 각을 넣어 주세요.</p><div id="normOut"></div>` +
+        `<p class="hint"><b>θ₀란?</b> 전압 sweep을 잴 때 검광자를 세워 둔 각도입니다. 파일에는 없으니 실험 노트의 값을 넣으세요. 보통 기울기가 가장 큰 각(quadrature) 근처이며, 이 곡선에서는 ${q.join(', ') || '범위 밖'} 입니다. 넣으면 3번의 |dV/dθ|θ₀와 오차가 채워집니다.</p><div id="normOut"></div>` +
         id.notes.map(n => msg(n, 'warn')).join('');
       $('theta0').addEventListener('input', applyTheta);
       $('dropA').classList.add('done'); applyTheta();
@@ -495,6 +554,7 @@ if (typeof document !== 'undefined' && window.RawFit) (function () {
     $('out' + k).innerHTML = ''; $('file' + k).value = ''; $('drop' + k).classList.remove('done');
     if (k === 'V') { state.vFile = null; state.fit = null; setField('slope', '', false); setField('se', '', false); }
     else { state.aFile = null; state.sine = null; setField('dvdth', '', false); setField('dvRel', '', false); }
+    if (window.PCCFlow) window.PCCFlow.changed();
   });
 
   // ---------- S4: 업로드한 피팅이 기준 미달이면 결과 대신 상한만 ----------
@@ -512,6 +572,69 @@ if (typeof document !== 'undefined' && window.RawFit) (function () {
 })();
 </script>
 
+<script>
+// v1.1 사용 흐름 (동료 피드백 I-01·I-05 반영): 남은 입력 안내, 입력 자동 저장·복원, 입력 지우기. 계산 식(script#calc)은 그대로.
+if (typeof document !== 'undefined') (function () {
+  const $ = id => document.getElementById(id), ids = Object.keys(LABELS), KEY = 'pcc.calc.inputs.v1';
+  const R = () => window.RawState || {};
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del() { try { localStorage.removeItem(KEY); } catch (e) { /* 저장소를 못 쓰는 브라우저 */ } }};
+  const current = () => { const raw = {}; ids.forEach(id => raw[id] = $(id).value); if (raw.form !== 'film') raw.angle = ''; return raw; };
+  const HOW = {
+    slope: () => R().hasVoltage && R().hasVoltage() ? '' : '전압 sweep CSV를 올리면 채워짐 (또는 직접 입력)',
+    se: () => R().hasVoltage && R().hasVoltage() ? '' : '전압 sweep CSV를 올리면 채워짐',
+    dvdth: () => R().theta0Empty && R().theta0Empty() ? '검광자 칸의 작동각 θ₀를 넣으면 채워짐' : '검광자 sweep을 올리고 θ₀를 넣으면 채워짐 (또는 직접 입력)',
+    dvRel: () => R().theta0Empty && R().theta0Empty() ? '검광자 칸의 작동각 θ₀를 넣으면 채워짐' : '검광자 sweep + θ₀로 채워짐',
+    g: () => $('model').value === 'wire' ? '두 구리선 사이 거리 (mm). 아래 "g의 정의"로 선 중심 간인지 빈 간격인지 고름' : '두 전극 사이 거리 (mm)',
+    size: () => '구리선 굵기 (mm)', dn: () => '모르면 문헌의 오차, 예: 0.002', dRel: () => '두께 측정 오차 (%), 벌크 2·박막 5 정도',
+    angle: () => '박막 전극이 결정축과 이루는 각도', n: () => '파장 λ에서의 굴절률 (문헌값이면 출처를 기록)'};
+
+  function refresh() {
+    const raw = current(), req = requiredFields(raw), miss = req.filter(k => raw[k] === '' || raw[k] === undefined);
+    const box = $('todo'), th0 = R().theta0Empty && R().theta0Empty();
+    if (!miss.length && !th0) { box.className = 'todo done'; box.innerHTML = '<h3>필요한 값이 모두 들어갔습니다. 계산을 누르세요.</h3>'; return; }
+    box.className = 'todo';
+    const items = miss.map(k => `<li><a data-go="${k}">${LABELS[k]}</a>${HOW[k] && HOW[k]() ? ` <span class="why">— ${HOW[k]()}</span>` : ''}</li>`);
+    if (th0) items.unshift('<li><a data-go="theta0">작동각 θ₀ (검광자 칸)</a> <span class="why">— 파일에 없는 값. 넣어야 |dV/dθ|θ₀가 채워짐</span></li>');
+    box.innerHTML = `<h3>아직 넣어야 할 값 ${items.length}개</h3><ul>${items.join('')}</ul>`;
+  }
+  function save() {
+    const fields = {}, auto = {}; ids.forEach(id => { fields[id] = $(id).value; if ($(id).dataset.auto) auto[id] = $(id).dataset.auto; });
+    const ok = store.set({gUnit: 'mm', t: Date.now(), fields, auto, fit: R().fitSummary ? R().fitSummary() : null});
+    $('saveNote').textContent = ok ? '입력값은 이 브라우저에 자동 저장됩니다' : '';
+  }
+  function restore() {
+    const v = store.get(); if (!v || !v.fields) return;
+    if (!Object.values(v.fields).some(x => x !== '' && x !== null && x !== undefined)) return;
+    ids.forEach(id => { if (id in v.fields && $(id)) $(id).value = v.fields[id]; });
+    if (v.gUnit !== 'mm' && v.fields.g) $('g').value = String(Number((Number(v.fields.g) * 10).toPrecision(12)));
+    Object.keys(v.auto || {}).forEach(id => { const el = $(id); if (el && el.value === v.auto[id]) { el.dataset.auto = el.value; el.classList.add('auto'); } });
+    if (R().restoreFit) R().restoreFit(v.fit);
+    ['form', 'model'].forEach(id => $(id).dispatchEvent(new Event('change')));
+    const when = new Date(v.t).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+    $('saveNote').textContent = `${when}에 입력하던 값을 불러왔습니다. 원시 파일 그래프는 파일을 다시 올려야 보입니다.`;
+  }
+  function clearAll() {
+    document.querySelectorAll('[data-clear]').forEach(b => b.click());
+    ids.forEach(id => { const el = $(id); el.value = ''; el.dataset.auto = ''; el.classList.remove('auto', 'missing'); });
+    ['form', 'model'].forEach(id => $(id).dispatchEvent(new Event('change')));
+    $('out').innerHTML = '<p class="sub" style="margin:0">값을 넣고 계산을 누르세요.</p>';
+    store.del(); $('saveNote').textContent = '입력을 모두 지웠습니다'; refresh();
+  }
+  let busy = false;
+  window.PCCFlow = {changed() { if (busy) return; refresh(); save(); }, refresh, save};
+  $('f').addEventListener('input', () => window.PCCFlow.changed());
+  $('f').addEventListener('change', () => window.PCCFlow.changed());
+  $('clearAll').addEventListener('click', () => { busy = true; try { clearAll(); } finally { busy = false; } });
+  $('todo').addEventListener('click', e => {
+    const k = e.target.dataset && e.target.dataset.go, el = k && $(k); if (!el) return;
+    el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.focus({preventScroll: true});
+  });
+  restore(); refresh();
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="auth.js"></script>
 <script src="history.js"></script>

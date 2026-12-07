@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>시작하기 · Pockels r_eff</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--fg:#1d1d1b;--muted:#66665f;--line:#d9d9d3;--accent:#1f5fae;--warn:#a5520b;--bad:#b3261e;--ok:#1e7a3c;
+--table:#17202c;--table-hole:#2a3646;--table-fg:#e9edf3;--table-muted:#b4bfcd;--f-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98;--table:#0d131b;--table-hole:#212b38}}
+:root[data-theme="dark"]{--bg:#161615;--card:#20201e;--fg:#ececea;--muted:#a3a39b;--line:#3a3a36;--accent:#7fb0ef;--warn:#e7a25c;--bad:#ef8a80;--ok:#7fcf98;--table:#0d131b;--table-hole:#212b38}
+@media (prefers-contrast:more){:root{--muted:#3f413d;--line:#8d8f88}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--f-text)}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.75rem;letter-spacing:-.01em;margin:0 0 6px}
+h2{font-size:1.2rem;margin:0 0 10px}
+h3{font-size:1rem;margin:14px 0 6px}
+p.sub{color:var(--muted);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+a{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{text-align:left;color:var(--muted);font-weight:500;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{border-top:1px solid var(--line);padding:6px 6px;vertical-align:top}
+.tw{overflow-x:auto}
+code,.mono{font-family:var(--f-mono);font-size:.88rem;word-break:break-all}
+.msg{padding:8px 12px;border-radius:8px;margin:8px 0;border:1px solid var(--line)}
+.msg.bad{border-color:var(--bad);color:var(--bad)}.msg.warn{border-color:var(--warn);color:var(--warn)}.msg.ok{border-color:var(--ok)}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.steps li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.steps b{display:block;margin-bottom:4px}
+.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin:4px 8px 4px 0;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600;background:var(--bg)}
+.ex{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:12px}
+.ex h3{margin-top:0}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted);margin-left:6px;vertical-align:middle}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:10px;background:var(--accent);color:var(--card);font-weight:600;text-decoration:none;margin-top:8px}
+footer{margin-top:24px;color:var(--muted);font-size:.88rem}
+.site{position:sticky;top:0;z-index:5;background:var(--table);color:var(--table-fg);border-bottom:1px solid var(--table-hole)}
+.site .in{max-width:980px;margin:0 auto;padding:6px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-weight:700;margin-right:auto;color:inherit;text-decoration:none}.brand small{font-family:var(--f-mono);font-weight:400;color:var(--table-muted);margin-left:8px;font-size:.8125rem}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;color:var(--table-fg);text-decoration:none;font-size:.9375rem;font-weight:500}
+.tabs a[aria-current="page"]{background:var(--table-fg);color:var(--table)}
+.tabs a:not([aria-current]):hover{background:var(--table-hole)}
+.site a:focus-visible{outline:3px solid var(--table-fg);outline-offset:3px}
+@media (max-width:760px){.site .in{gap:0}.tabs{width:100%;justify-content:space-between}.tabs a{padding:0 7px;font-size:.875rem}}
+</style>
+</head>
+<body>
+<header class="site"><div class="in"><a class="brand" href="index.html"><span>Pockels r<sub>eff</sub></span><small>Sénarmont · 633 nm</small></a>
+<nav class="tabs" aria-label="페이지"><a href="index.html">홈</a><a href="start.html" aria-current="page">시작하기</a><a href="principle.html">측정 원리</a><a href="calc.html"><span>r<sub>eff</sub> 계산</span></a><a href="notes.html">주의사항</a></nav><div class="acct" id="acct"></div></div></header>
+<main>
+<h1>시작하기</h1>
+<p class="sub">처음 쓰는 분을 위한 안내입니다. 아래 합성 예시 A로 한 번 따라 해 보면 10분 안에 사용법을 익힐 수 있습니다. 예시 파일은 모두 컴퓨터로 만든 <b>합성 데이터</b>이며 실제 측정값이 아닙니다.</p>
+
+<section>
+<h2>이 사이트로 할 수 있는 것</h2>
+<p>Sénarmont 광학계(He-Ne 632.8 nm, Lock-in 증폭기)로 잰 전압 sweep과 검광자 sweep 데이터, 그리고 시료·전극 조건을 넣으면 유효 Pockels 계수 r<sub>eff</sub>와 불확도, 어느 오차가 가장 큰지를 계산합니다. 조건이 맞지 않거나 값이 빠지면 결과 대신 멈춘 이유(S1~S4)를 보여 줍니다.</p>
+<ol class="steps">
+<li><b>1. 파일 올리기 (선택)</b>계산 페이지 위쪽에 전압 sweep CSV와 검광자 sweep 파일을 올립니다. 피팅은 내 브라우저 안에서만 합니다.</li>
+<li><b>2. θ₀와 남은 칸 채우기</b>검광자 칸에 작동각 θ₀를 넣고, 계산 버튼 위 "아직 넣어야 할 값" 목록을 따라 시료·전극 값을 넣습니다.</li>
+<li><b>3. 계산하고 읽기</b>결과, 불확도 기여도, 멈춘 이유를 확인합니다. 로그인하면 기록이 내 계정에만 저장됩니다.</li>
+</ol>
+<a class="cta" href="calc.html">계산 페이지 열기</a>
+</section>
+
+<section>
+<h2>입력 슬롯과 사용 조건</h2>
+<div class="tw"><table>
+<tr><th>입력</th><th>형식·단위</th><th>어디서 얻나</th><th>없으면</th></tr>
+<tr><td>전압 sweep 파일</td><td>CSV. 열 이름 <code>Voltage_Vrms</code>, <code>X_raw_Vrms</code>, <code>Y_raw_Vrms</code> 필요. <code>R_EO_signed_Vrms</code>가 있으면 그 열로 기울기를 구함</td><td>측정 프로그램(MATLAB) 출력 그대로</td><td>slope·se를 직접 입력</td></tr>
+<tr><td>검광자 sweep 파일</td><td>CSV 또는 엑셀. 각도(°)와 PD 전압(V) 두 열, 8점 이상, 90° 이상 범위</td><td>검광자를 돌리며 잰 기록</td><td>|dV/dθ|θ₀와 오차를 직접 입력</td></tr>
+<tr><td>작동각 θ₀</td><td>°</td><td>전압 sweep을 잴 때 검광자를 세워 둔 각도. 실험 노트</td><td><b>필수</b>. 추측해서 채우지 않음(S1)</td></tr>
+<tr><td>재료·형태·전극 각도</td><td>LN 벌크, BTO 박막 45°·90°만 G 표에 있음</td><td>시료 정보</td><td>표 밖 조합은 S3으로 멈춤</td></tr>
+<tr><td>파장 λ</td><td>nm</td><td>광원 (He-Ne 632.8)</td><td>S1</td></tr>
+<tr><td>굴절률 n, n 오차</td><td>무차원, 절대값</td><td>문헌 또는 측정 (출처를 기록해 두세요)</td><td>S1</td></tr>
+<tr><td>두께 d, 단위, d 오차</td><td>nm·µm·mm, %</td><td>두께 측정</td><td>S1</td></tr>
+<tr><td>전극 종류</td><td>구리선(도선 모델), coplanar, κ 보정, V/g</td><td>시료 제작 방법</td><td>S1</td></tr>
+<tr><td>전극 간격 g</td><td><b>mm</b> (v1.1부터. 이전 cm)</td><td>현미경·자 측정</td><td>S1</td></tr>
+<tr><td>구리선: g의 정의, 선 크기·정의</td><td>선 중심 간/빈 간격, mm, 지름/반지름</td><td>전극 측정</td><td>S1. 두 선이 겹치면 S1</td></tr>
+</table></div>
+<p style="margin-top:10px">사용 조건: Sénarmont 배치(편광기 45°, QWP, 검광자), Lock-in X·Y 출력, 1차 Pockels 효과만 다룹니다. 접촉 효과는 반영하지 않으므로 도선·coplanar 결과는 "모델 보정값"입니다. 자세한 한계와 가정값은 <a href="notes.html">주의사항</a>에 있습니다.</p>
+</section>
+
+<section id="examples">
+<h2>합성 예시와 기대 출력</h2>
+<p>세 예시 모두 같은 시료 조건을 씁니다. 아래 값을 그대로 넣으면 기대 출력과 같은 결과가 나와야 합니다. 다르게 나오면 그 화면을 캡처해 알려 주세요.</p>
+<div class="tw"><table>
+<tr><th>칸</th><th>예시 값</th></tr>
+<tr><td>재료 / 형태</td><td>LN / 벌크</td></tr>
+<tr><td>파장 λ</td><td>632.8 nm</td></tr>
+<tr><td>굴절률 n / n 오차</td><td>2.286 / 0.002</td></tr>
+<tr><td>두께 d / 단위 / d 오차</td><td>0.5 / mm / 2 %</td></tr>
+<tr><td>전극 종류</td><td>구리선 (도선 모델)</td></tr>
+<tr><td>전극 간격 g / g의 정의</td><td>4 mm / 선 중심 간</td></tr>
+<tr><td>선 크기 / 선 크기 정의</td><td>0.25 mm / 지름</td></tr>
+<tr><td>작동각 θ₀ (검광자 칸)</td><td>110°</td></tr>
+</table></div>
+
+<div class="ex"><h3>예시 A · 정상 계산 <span class="tag">끝까지 계산됨</span></h3>
+<a class="dl" href="examples/example_A_voltage_sweep.csv" download>전압 sweep CSV 받기</a><a class="dl" href="examples/example_A_analyzer_sweep.csv" download>검광자 sweep CSV 받기</a>
+<p>두 파일을 올리고 θ₀ = 110을 넣은 뒤 위 표의 값을 채우고 계산을 누릅니다.</p>
+<div class="tw"><table>
+<tr><th>기대 출력</th><th>값</th></tr>
+<tr><td>전압 sweep 피팅</td><td class="mono">점 20개, slope 1.4e-4 V/Vrms (화면 0.00014000172), se 7.13413e-9, R² 1.0000</td></tr>
+<tr><td>검광자 피팅</td><td class="mono">A 1.4 V, x_c 20.0°, w 90.0°, R² 1.0000</td></tr>
+<tr><td>θ₀ = 110°일 때</td><td class="mono">|dV/dθ|θ₀ 2.8003448 V/rad, 오차 0.084633 %</td></tr>
+<tr><td>r<sub>eff</sub></td><td class="mono"><b>11.69 ± 0.86 pm/V</b> (모델 보정값)</td></tr>
+<tr><td>V/g 기준값</td><td class="mono">6.744 ± 0.36 pm/V</td></tr>
+<tr><td>불확도 기여도 1위</td><td>전극 치수 D·a (5% 가정), 분산의 77%</td></tr>
+</table></div></div>
+
+<div class="ex"><h3>예시 B · 두 도선이 겹침 <span class="tag">S1로 멈춤</span></h3>
+<p>예시 A 상태에서 전극 간격 g만 <b>0.2</b> mm로 바꾸고 계산합니다. 선 지름(0.25 mm)보다 중심 간 거리가 짧아 두 선이 겹치는, 실제로는 있을 수 없는 조건입니다.</p>
+<div class="msg bad">기대 출력: S1: 두 도선이 겹침 → 계산하지 않음. 선 중심 간 거리 D = 0.2 mm, 선 지름 2a = 0.25 mm …</div></div>
+
+<div class="ex"><h3>예시 C · 전압이 바뀌지 않은 파일 <span class="tag">S1로 멈춤</span></h3>
+<a class="dl" href="examples/example_C_constant_voltage.csv" download>전압 변화 없는 CSV 받기</a>
+<p>전압 sweep 칸에 올립니다. 모든 행의 전압이 1 Vrms라 기울기를 정할 수 없습니다.</p>
+<div class="msg bad">기대 출력: S1: 피팅 불가 — 전압 변화 없음. 서로 다른 전압 값이 1개(1 Vrms)뿐입니다 …</div></div>
+<p style="margin-top:12px">기대 출력은 사이트의 계산 코드(calc.html, fit.js)를 그대로 실행해 얻은 값입니다(2026-12-08).</p>
+</section>
+
+<section>
+<h2>더 알아보기</h2>
+<p><a href="principle.html">측정 원리</a>: 왜 이 값들이 필요한지, 수식 없이 읽을 수 있는 "쉽게 말하면" 설명 포함.<br>
+<a href="notes.html">주의사항</a>: AI 사용과 출처, 권한·개인정보, 오류가 났을 때 할 일.<br>
+소스와 README: <a href="https://github.com/JeonQuokka/PCC">GitHub 저장소</a></p>
+</section>
+<footer>v1.1 (2026-12-08) · 합성 예시는 실측 데이터가 아닙니다.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
