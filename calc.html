@@ -534,7 +534,7 @@ if (typeof document !== 'undefined' && window.RawFit) (function () {
         `<div><small>x_c</small><b>${fmt(s.xc)}°</b></div><div><small>w</small><b>${fmt(s.w)}°</b></div><div><small>R²</small><b>${s.R2.toFixed(4)}</b></div></div>` +
         '<canvas class="rawplot" id="cvA" width="640" height="240" aria-label="PD voltage versus analyzer angle with sine fit"></canvas>' +
         `<div class="th0row"><div><label for="theta0">작동각 θ₀ (°) <span style="color:var(--bad)">필수</span></label><input id="theta0" inputmode="decimal" placeholder="전압 sweep 때 검광자 각도"></div></div>` +
-        `<p class="hint"><b>θ₀란?</b> 전압 sweep을 잴 때 검광자를 세워 둔 각도입니다. 파일에는 없으니 실험 노트의 값을 넣으세요. 보통 기울기가 가장 큰 각(quadrature) 근처이며, 이 곡선에서는 ${q.join(', ') || '범위 밖'} 입니다. 넣으면 3번의 |dV/dθ|θ₀와 오차가 채워집니다.</p><div id="normOut"></div>` +
+        `<p class="hint"><b>θ₀란?</b> 전압 sweep을 잴 때 검광자를 세워 둔 각도입니다. 파일에는 없으니 실험 노트의 값을 넣으세요. 보통 기울기가 가장 큰 각(quadrature) 근처이며, 이 곡선에서는 ${q.join(', ') || '범위 밖'} 입니다. 넣으면 3번의 |dV/dθ|θ₀와 오차가 채워집니다.</p><p class="hint"><b>왜 자동으로 넣지 않나요?</b> r_eff는 실제로 측정한 각도에서의 기울기로 계산합니다. 곡선에서 찾은 각도를 대신 넣으면, 실제 각도와 다를 때 결과가 경고 없이 틀립니다(예시 A: 10° 차이 → r_eff 6% 차이, 20° 차이 → 30% 차이). 그래서 실험 노트의 값을 직접 넣게 했습니다.</p><div id="normOut"></div>` +
         id.notes.map(n => msg(n, 'warn')).join('');
       $('theta0').addEventListener('input', applyTheta);
       $('dropA').classList.add('done'); applyTheta();

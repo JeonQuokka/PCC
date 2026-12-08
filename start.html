@@ -70,7 +70,7 @@ footer{margin-top:24px;color:var(--muted);font-size:.88rem}
 <tr><th>입력</th><th>형식·단위</th><th>어디서 얻나</th><th>없으면</th></tr>
 <tr><td>전압 sweep 파일</td><td>CSV. 열 이름 <code>Voltage_Vrms</code>, <code>X_raw_Vrms</code>, <code>Y_raw_Vrms</code> 필요. <code>R_EO_signed_Vrms</code>가 있으면 그 열로 기울기를 구함</td><td>측정 프로그램(MATLAB) 출력 그대로</td><td>slope·se를 직접 입력</td></tr>
 <tr><td>검광자 sweep 파일</td><td>CSV 또는 엑셀. 각도(°)와 PD 전압(V) 두 열, 8점 이상, 90° 이상 범위</td><td>검광자를 돌리며 잰 기록</td><td>|dV/dθ|θ₀와 오차를 직접 입력</td></tr>
-<tr><td>작동각 θ₀</td><td>°</td><td>전압 sweep을 잴 때 검광자를 세워 둔 각도. 실험 노트</td><td><b>필수</b>. 추측해서 채우지 않음(S1)</td></tr>
+<tr><td>작동각 θ₀</td><td>°</td><td>전압 sweep을 잴 때 검광자를 세워 둔 각도. 실험 노트</td><td><b>필수</b>. 추측해서 채우지 않음(S1). 실제 측정 각도와 10° 다르면 r_eff가 6% 달라지기 때문(예시 A)</td></tr>
 <tr><td>재료·형태·전극 각도</td><td>LN 벌크, BTO 박막 45°·90°만 G 표에 있음</td><td>시료 정보</td><td>표 밖 조합은 S3으로 멈춤</td></tr>
 <tr><td>파장 λ</td><td>nm</td><td>광원 (He-Ne 632.8)</td><td>S1</td></tr>
 <tr><td>굴절률 n, n 오차</td><td>무차원, 절대값</td><td>문헌 또는 측정 (출처를 기록해 두세요)</td><td>S1</td></tr>
